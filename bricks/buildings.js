@@ -53,6 +53,15 @@ export function createBuildings({ scene, terrain, base = 'data/b/' }) {
         if (!p.cells.has(ck)) p.cells.set(ck, []);
         p.cells.get(ck).push(r);
       }
+      // a 100 m grid of footprints so a crash check only looks at a handful of buildings
+      p.fine = new Map();
+      for (const r of recs) {
+        const n = (r.length - 4) / 2, pts = []; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+        for (let k = 0; k < n; k++) { const x = bx + r[4 + k * 2], z = bz + r[5 + k * 2]; pts.push(x, z); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+        const top = terrain.height(pts[0], pts[1]) + r[1] + r[2] * 0.6, f = { x0, x1, z0, z1, pts, top };
+        for (let fx = Math.floor(x0 / 100); fx <= Math.floor(x1 / 100); fx++) for (let fz = Math.floor(z0 / 100); fz <= Math.floor(z1 / 100); fz++) {
+          const k = fx + '_' + fz; (p.fine.get(k) || p.fine.set(k, []).get(k)).push(f); }
+      }
       p.bx = bx; p.bz = bz; p.ready = true;
     }).catch(() => { p.ready = true; });
     return p;
@@ -174,5 +183,20 @@ export function createBuildings({ scene, terrain, base = 'data/b/' }) {
       break;
     }
   }
-  return { update };
+  // is this point inside a building? (used to make crashes into buildings explode)
+  function hit(x, y, z) {
+    if (!index) return false;
+    const key = Math.floor((x - index.x0) / index.page) + '_' + Math.floor((z - index.z0) / index.page);
+    if (index.pages[key] == null) return false;
+    const p = loadPage(key); if (!p.ready || !p.fine) return false;
+    for (const f of p.fine.get(Math.floor(x / 100) + '_' + Math.floor(z / 100)) || []) {
+      if (x < f.x0 || x > f.x1 || z < f.z0 || z > f.z1 || y > f.top) continue;
+      let inside = false; const P = f.pts, n = P.length / 2;
+      for (let i = 0, j = n - 1; i < n; j = i++) { const xi = P[i * 2], zi = P[i * 2 + 1], xj = P[j * 2], zj = P[j * 2 + 1];
+        if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside; }
+      if (inside) return true;
+    }
+    return false;
+  }
+  return { update, hit };
 }

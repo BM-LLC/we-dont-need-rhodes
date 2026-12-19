@@ -42,7 +42,7 @@ export function createFX({ scene }) {
       scene.add(m); parts.push({ m, v: new THREE.Vector3(Math.random() - 0.5, Math.random() + 0.4, Math.random() - 0.5).multiplyScalar(26 * size), life: 0, max: 3, grow: 0, debris: true });
     }
   }
-  let scareT = -1, calm = 0, armed = Math.random() < 0.35, when = 70 + Math.random() * 140;
+  let scareT = -1, calm = 0, armed = Math.random() < 0.65, when = 30 + Math.random() * 50;
   function jumpScare() {
     scareT = 0; scare.classList.add('on');
     const ctx = audioCtx(); if (!ctx) return;
@@ -64,7 +64,7 @@ export function createFX({ scene }) {
       calm = steady ? calm + dt : Math.max(0, calm - dt * 2);
       if (calm > when) { armed = false; jumpScare(); }
     },
-    rearm() { armed = Math.random() < 0.35; calm = 0; when = 70 + Math.random() * 140; },
+    rearm() { armed = Math.random() < 0.65; calm = 0; when = 30 + Math.random() * 50; },
     jumpScare,
     update(dt) {
       for (let i = parts.length - 1; i >= 0; i--) {

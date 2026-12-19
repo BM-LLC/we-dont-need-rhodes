@@ -1,0 +1,75 @@
+/* Brick: theme — neon 80s / vaporwave look (sunset, neon grid, chrome type). Overrides the base styles. */
+:root{--acc:#22e3ff;--hot:#ff2bd6;--sun:#ffd36b;--panel:rgba(16,6,40,.62);--line:rgba(34,227,255,.55);--dim:#c9b8e8}
+html,body{background:#0b0320}
+.glass,#hud,#jam,#song,#gnote,.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 0 14px rgba(34,227,255,.25),inset 0 0 18px rgba(255,43,214,.12);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.chrome,h1{font:900 clamp(20px,5vh,34px)/1 Orbitron,sans-serif;letter-spacing:1px;background:linear-gradient(#fff 0%,#b9f4ff 45%,#ff7ad9 52%,#ffd36b 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #3a0057) drop-shadow(0 0 10px rgba(255,43,214,.6));margin:0}
+h1 span{color:transparent}
+.tagline{font:700 9px Orbitron;letter-spacing:3px;color:var(--acc);text-shadow:0 0 6px var(--acc);margin-top:4px}
+.logo{width:clamp(48px,13vh,74px);height:clamp(48px,13vh,74px);flex:0 0 auto;filter:drop-shadow(0 0 8px rgba(255,43,214,.75))}
+/* menu + loading backdrop: sunset, striped sun, neon grid */
+#menu,#loading{background:linear-gradient(#140533 0%,#3b0b5e 38%,#a5206d 58%,#ff7a45 68%,#1a0630 68.2%);overflow:hidden}
+#menu::before,#loading::before{content:'';position:absolute;left:50%;top:18%;width:44vh;height:44vh;transform:translateX(-50%);border-radius:50%;background:linear-gradient(#ffd36b,#ff6a3d 55%,#ff2b8a);
+  -webkit-mask:linear-gradient(#000 0 52%,transparent 52% 56%,#000 56% 63%,transparent 63% 68%,#000 68% 75%,transparent 75% 81%,#000 81% 88%,transparent 88% 95%,#000 95%);
+  mask:linear-gradient(#000 0 52%,transparent 52% 56%,#000 56% 63%,transparent 63% 68%,#000 68% 75%,transparent 75% 81%,#000 81% 88%,transparent 88% 95%,#000 95%);filter:drop-shadow(0 0 30px rgba(255,90,120,.7))}
+#menu::after,#loading::after{content:'';position:absolute;left:-50%;right:-50%;top:68%;bottom:-10%;transform-origin:top;transform:perspective(220px) rotateX(62deg);
+  background-image:linear-gradient(#ff2bd6 2px,transparent 2px),linear-gradient(90deg,#ff2bd6 2px,transparent 2px);background-size:60px 60px;animation:gridrun 1.2s linear infinite;opacity:.8}
+@keyframes gridrun{to{background-position:0 60px}}
+#menu .card,#loading>div{position:relative;z-index:1}
+#loading>div{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+#loadmsg{font:700 11px Orbitron;letter-spacing:2px;color:var(--acc);text-shadow:0 0 6px var(--acc)}
+#menu .card{max-width:660px;padding:10px 14px 12px}
+.top{gap:10px;margin-bottom:6px}.top .ttl{flex:1;min-width:0}
+#fly,.big{height:50px;padding:0 26px;border-radius:14px;font:900 20px Orbitron;letter-spacing:2px;color:#1a0020;background:linear-gradient(#ffe48a,#ff7a45 55%,#ff2b8a);box-shadow:0 0 18px rgba(255,90,120,.85),inset 0 -4px 0 rgba(0,0,0,.25)}
+.q,.ib{width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.04);font-weight:700;display:grid;place-items:center;padding:0}
+.ib.on{border-color:var(--acc);box-shadow:0 0 10px var(--acc)}
+#menu .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;padding:2px}
+#menu .chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;height:32px;padding:0 12px;border-radius:16px;border:1px solid rgba(255,255,255,.22);font:600 14px 'Saira Condensed';white-space:nowrap}
+.chip.on{background:rgba(255,43,214,.25);color:#fff;border-color:var(--hot);box-shadow:0 0 10px rgba(255,43,214,.7)}
+.tile{flex:0 0 auto;width:60px;height:54px;border-radius:12px;border:1px solid rgba(255,255,255,.18);display:grid;place-items:center;padding:3px 0 2px;background:rgba(255,255,255,.04)}
+.tile svg{width:34px;height:22px;stroke:#fff;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tile small{font:600 8.5px Orbitron;letter-spacing:.3px;opacity:.85}
+.tile.on{border-color:var(--acc);background:rgba(34,227,255,.08);box-shadow:0 0 10px var(--acc),inset 0 0 12px rgba(34,227,255,.25)}
+.tile.on svg{stroke:var(--acc)}
+#more{border-top:1px dashed rgba(255,43,214,.45);margin-top:10px}
+#more .row{margin-top:10px;gap:10px}
+label{color:var(--dim)}
+input[type=checkbox],input[type=range]{accent-color:var(--hot)}
+#callsign,#gkey,#mpCode{border-color:var(--line);background:rgba(10,4,30,.6)}
+/* flying HUD */
+#hud{gap:2px 12px;padding:5px 10px}
+#hud b{font:700 19px/1 Orbitron;color:var(--acc);text-shadow:0 0 8px rgba(34,227,255,.9);text-align:center}
+#hud small{display:block;text-align:center;font:600 8px Orbitron;letter-spacing:1.5px;color:#fff;opacity:.75;margin-top:2px}
+#hVs{color:var(--hot)!important;text-shadow:0 0 8px rgba(255,43,214,.9)!important}
+#near{font:700 11px Orbitron;letter-spacing:.5px;color:var(--hot);text-shadow:0 0 6px rgba(255,43,214,.8)}
+#warn{font:900 20px Orbitron;color:var(--hot);text-shadow:0 0 10px var(--hot)}
+#mini{width:104px;height:104px;border-radius:50%;object-fit:cover;border:2px solid var(--acc);box-shadow:0 0 12px var(--acc)}
+#mini.big{width:240px;height:240px;border-radius:24px}
+#bar{gap:6px}
+#bar button{min-width:44px;width:44px;height:40px;border-radius:11px;border:1px solid rgba(255,255,255,.25);background:rgba(16,6,40,.6);display:grid;place-items:center;font:700 9px Orbitron;letter-spacing:.5px;padding:0}
+#bar button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#bar button.on{background:rgba(16,6,40,.6);color:var(--acc);border-color:var(--acc);box-shadow:0 0 10px var(--acc)}
+#bBoost.on{background:rgba(255,43,214,.25);color:var(--hot);border-color:var(--hot);box-shadow:0 0 12px var(--hot)}
+#bHonk{width:64px!important}
+.base{border:1.5px solid rgba(34,227,255,.6);background:rgba(16,6,40,.25);box-shadow:0 0 10px rgba(34,227,255,.35),inset 0 0 18px rgba(34,227,255,.15)}
+.base.on{border-color:var(--hot);box-shadow:0 0 14px var(--hot)}
+.base::before,.base::after{background:rgba(34,227,255,.35)}
+.knob{background:radial-gradient(#fff,#ffc6f2 60%,#ff2bd6);box-shadow:0 0 14px var(--hot)}
+.hint{font:700 9px Orbitron;letter-spacing:1px;color:rgba(185,244,255,.6)}
+#thrW{width:8px;border:1px solid var(--line);background:rgba(16,6,40,.5)}
+#thr{background:linear-gradient(var(--hot),#ff6a3d)}
+#jam{padding:6px 10px}
+#jam b{font:800 20px/1 Orbitron;color:var(--acc);text-shadow:0 0 8px rgba(34,227,255,.9)}
+#jam b:nth-of-type(3){color:var(--hot);text-shadow:0 0 8px rgba(255,43,214,.9)}
+#jam small{font:600 8px Orbitron;letter-spacing:1.5px;color:#fff;opacity:.75}
+#jMsg{color:var(--sun);font:700 13px 'Saira Condensed'}
+#song{font:700 11px Orbitron;letter-spacing:1px;color:var(--hot);text-shadow:0 0 6px rgba(255,43,214,.8)}
+#crashMsg{font:900 26px Orbitron;color:var(--hot);text-shadow:0 0 12px var(--hot)}
+#help dt{color:var(--acc)}
+#turn{background:#0b0320!important;font:700 15px Orbitron}
+.tag{background:rgba(34,227,255,.85)}
+/* keep the per-vehicle buttons hidden where they don't apply (the bar style above sets display) */
+#bar #bGear,#bar #bHonk{display:none}
+body.retract[data-kind=wing] #bar #bGear,body[data-kind=car] #bar #bHonk{display:grid}
+body[data-kind=hover] #bar #bFlaps,body[data-kind=hover] #bar #bBrake{display:none}
+body[data-kind=car] #bar #bBoost,body[data-kind=car] #bar #bFlaps,body[data-kind=car] #bar #bBrake,body[data-kind=car] #bar #bView{display:none}

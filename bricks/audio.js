@@ -11,6 +11,26 @@ function silentWavUrl() {
 }
 // call from a tap
 export const audioCtx = () => ctx;
+// pause all sound while the app is in the background, pick up cleanly when it comes back
+document.addEventListener('visibilitychange', () => {
+  if (!ctx) return;
+  try { (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {}); } catch (e) {}
+  if (!document.hidden && unlockEl) { const p = unlockEl.play(); if (p && p.catch) p.catch(() => {}); }
+});
+addEventListener('pagehide', () => { try { ctx && ctx.suspend(); } catch (e) {} });
+// a car horn: two detuned reedy tones a third apart, slightly overdriven
+export function honk() {
+  if (!ctx) return;
+  try {
+    const t = ctx.currentTime, out = ctx.createGain(), ws = ctx.createWaveShaper(), bp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter();
+    const k = new Float32Array(512); for (let i = 0; i < 512; i++) { const x = i / 256 - 1; k[i] = Math.tanh(2.5 * x); } ws.curve = k;
+    bp.type = 'peaking'; bp.frequency.value = 520; bp.Q.value = 1.2; bp.gain.value = 8; lp.type = 'lowpass'; lp.frequency.value = 2600;
+    out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.22, t + 0.015); out.gain.setValueAtTime(0.22, t + 0.42); out.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    out.connect(engBus || ctx.destination);
+    for (const [f, d] of [[349, -6], [349, 6], [440, -5], [440, 5]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; const g = ctx.createGain(); g.gain.value = 0.25; o.connect(g).connect(ws); o.start(t); o.stop(t + 0.55); }
+    ws.connect(bp).connect(lp).connect(out);
+  } catch (e) {}
+}
 // call from a tap; returns at once and never blocks the game
 export function unlockAudio() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}

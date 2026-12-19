@@ -6,7 +6,7 @@ import { createWorld } from './bricks/world.js';
 import { VEHICLES, buildModel } from './bricks/aircraft.js';
 import { WingFlight, HoverFlight } from './bricks/flight.js';
 import { createControls } from './bricks/controls.js';
-import { unlockAudio, createEngine, setEngineVolume } from './bricks/audio.js';
+import { unlockAudio, createEngine, setEngineVolume, honk as hornSound } from './bricks/audio.js';
 import { createMusic } from './bricks/music.js';
 import { createMultiplayer } from './bricks/multiplayer.js';
 import { createBuildings } from './bricks/buildings.js';
@@ -23,6 +23,9 @@ const showErr = t => { const m = $('loadmsg'); if (m && !$('loading').hidden) m.
 addEventListener('error', e => showErr(e.message));
 addEventListener('unhandledrejection', e => showErr((e.reason && e.reason.message) || String(e.reason)));
 const say = t => { $('loadmsg').textContent = t; };
+// the anchor logo's ring of 13 stars
+document.querySelectorAll('.logo .stars').forEach(g => { g.innerHTML = Array.from({ length: 13 }, (_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 13, x = 50 + 47 * Math.cos(a), y = 52 + 47 * Math.sin(a);
+  return `<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(3.4)" d="M0-1 .29-.4.95-.31.47.15.59.81 0 .5-.59.81-.47.15-.95-.31-.29-.4z"/>`; }).join(''); });
 let store = {}; try { store = JSON.parse(localStorage.getItem('riflight') || '{}'); } catch (e) {}
 const save = () => { try { localStorage.setItem('riflight', JSON.stringify(store)); } catch (e) {} };
 
@@ -90,13 +93,18 @@ const SPAWNS = [
   { id: 'EWB-23', label: 'New Bedford' },
 ];
 let pick = { v: VEHICLES[store.v] || store.v === 'jam' ? store.v : 'prop', s: store.s || 'bay', sens: store.sens || 'normal' };
-function chips(el, items, key, onPick) {
-  el.innerHTML = items.map(([id, label]) => `<button class="chip" data-id="${id}">${label}</button>`).join('');
-  const mark = () => el.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.id === pick[key]));
-  el.onclick = e => { const b = e.target.closest('.chip'); if (!b) return; pick[key] = b.dataset.id; mark(); onPick && onPick(); };
+function chips(el, items, key, onPick, cls = 'chip') {
+  el.innerHTML = items.map(([id, label]) => `<button class="${cls}" data-id="${id}">${label}</button>`).join('');
+  const mark = () => el.querySelectorAll('.' + cls).forEach(b => b.classList.toggle('on', b.dataset.id === pick[key]));
+  el.onclick = e => { const b = e.target.closest('.' + cls); if (!b) return; pick[key] = b.dataset.id; mark(); onPick && onPick(); };
   mark();
 }
-chips($('pickV'), [...Object.entries(VEHICLES).map(([k, v]) => [k, v.name]), ['jam', 'Washington Bridge']], 'v');
+const ICON = { prop: 'M2 12h20M12 12V6M8 6h8M9 16h6M12 12v4', jet: 'M2 13l9-1 6-7h2l-3 7 6 1-6 1 3 6h-2l-6-6-9-1z', seaplane: 'M2 11h20M12 11V6M5 17q7 3 14 0M7 14v3M17 14v3',
+  stunt: 'M3 12h18M12 7v10M6 7h12M6 17h12', heli: 'M3 5h18M12 5v3M6 11a6 4 0 0012 0 6 4 0 00-12 0M18 11h4M8 17h8', drone: 'M4 4l16 16M20 4L4 20M2 4h4M18 4h4M2 20h4M18 20h4M10 10h4v4h-4z',
+  jam: 'M2 16h20M4 16q8-10 16 0M8 12v4M16 12v4M5 20h3M16 20h3' };
+const tileOf = (k, n) => `<svg viewBox="0 0 24 24"><path d="${ICON[k] || ICON.prop}"/></svg><small>${n.toUpperCase()}</small>`;
+chips($('pickV'), [...Object.entries(VEHICLES).map(([k, v]) => [k, tileOf(k, v.name === 'Seaplane' ? 'Float' : v.name)]), ['jam', tileOf('jam', 'Bridge')]], 'v', null, 'tile');
+$('moreBtn').onclick = () => { $('more').hidden = !$('more').hidden; $('moreBtn').classList.toggle('on', !$('more').hidden); };
 chips($('pickS'), SPAWNS.map(s => [s.id, s.label]), 's');
 chips($('pickSens'), [['soft', 'Soft'], ['normal', 'Normal'], ['sharp', 'Sharp']], 'sens', () => { ctl.st.sens = pick.sens; store.sens = pick.sens; save(); });
 $('optInvert').checked = !!store.invert; $('optAssist').checked = store.assist !== false;
@@ -125,12 +133,12 @@ function setGoogle(on) {
   $('gattr').hidden = !g3dOn;
 }
 async function startGoogle() {
-  if (!$('optG3d').checked || !gkey) { setGoogle(false); return; }
+  if (!$('optG3d').checked || !gkey || pick.v === 'jam') { setGoogle(false); return; } // the bridge mode uses its own detailed scenery
   if (g3d && !g3d.failed && g3d.key === gkey) { setGoogle(true); return; }
   if (g3d) { g3d.dispose(); g3d = null; }
   try {
     const me = await createGoogle3D({ scene, renderer, camera: cam, geo, key: gkey,
-      onAttrib: t => { $('gattrTxt').textContent = t; },
+      onAttrib: t => { $('gattrTxt').textContent = t.replace(/^\s*Google\s*[;,·]?\s*/i, ''); },
       onError: t => { setGoogle(false); gNote('Google 3D off: ' + t, 15000); } });
     me.key = gkey; g3d = me; setGoogle(true);
   } catch (e) { setGoogle(false); gNote('Google 3D did not load, using the free map'); }
@@ -153,7 +161,7 @@ for (const [id, key] of [['bBoost', 'boost']]) {
   $(id).addEventListener('pointerdown', () => { ctl.st[key] = true; $(id).classList.add('on'); });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $(id).addEventListener(ev, () => { ctl.st[key] = false; $(id).classList.remove('on'); });
 }
-$('bHonk').onclick = () => { jam.honk(); honkSound(); };
+$('bHonk').onclick = () => { jam.honk(); hornSound(); };
 $('bBrake').addEventListener('pointerdown', () => { ctl.st.brake = true; $('bBrake').classList.add('on'); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('bBrake').addEventListener(ev, () => { ctl.st.brake = false; $('bBrake').classList.remove('on'); });
 $('turnOk').onclick = () => document.body.classList.add('noturn');
@@ -192,13 +200,14 @@ function spawnFor(id, p) {
   }
   const [ap, end] = id.split('-'); return world.runwaySpawn(ap, end);
 }
-let jamOn = false;
-function honkSound() { try { const a = window.__ac || (window.__ac = new (window.AudioContext || window.webkitAudioContext)()); const o = a.createOscillator(), g = a.createGain(); o.type = 'square'; o.frequency.value = 410; g.gain.value = 0.12; o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + 0.35); } catch (e) {} }
+let jamOn = false, hintT = 0;
+// stick labels show for a few seconds at the start, then fade away
+function showHints() { for (const id of ['hl', 'hr']) { $(id).style.transition = 'none'; $(id).style.opacity = 1; } clearTimeout(hintT); hintT = setTimeout(() => { for (const id of ['hl', 'hr']) { $(id).style.transition = 'opacity 1s'; $(id).style.opacity = 0; } }, 5000); }
 function start() {
   if (pick.v === 'jam') {
     if (model) { scene.remove(model.group); model = null; } if (engine) engine.set(0, 0, 0);
     jamOn = true; jam.start(); mood(true); fx.rearm(); ctl.st.mode = 'car'; document.body.dataset.kind = 'car'; phys = null;
-    $('hl').textContent = ''; $('hr').textContent = 'Gas · Lane'; camInit = true; $('crash').hidden = true; running = true; return;
+    $('hl').textContent = ''; $('hr').textContent = ''; showHints(); camInit = true; $('crash').hidden = true; running = true; return;
   }
   jamOn = false; jam.stop(); mood(false);
   const p = VEHICLES[pick.v];
@@ -210,7 +219,7 @@ function start() {
   $('bFlaps').classList.remove('on'); $('bGear').classList.add('on');
   document.body.dataset.kind = p.kind; document.body.classList.toggle('retract', !!p.retract);
   $('hl').textContent = p.kind === 'wing' ? 'Power · Rudder' : 'Climb · Turn'; $('hr').textContent = p.kind === 'wing' ? 'Pitch · Bank' : 'Move';
-  if (engine) engine.stop(); engine = createEngine(p.sound);
+  if (engine) engine.stop(); engine = createEngine(p.sound); showHints();
   camInit = true; $('crash').hidden = true; running = true; fx.rearm();
 }
 $('fly').onclick = () => {
@@ -298,6 +307,7 @@ function frame() {
     for (const w of model.gear) w.visible = phys.gearDown !== false;
     const spinRate = veh.kind === 'wing' ? 20 + phys.throttle * 120 : 40;
     for (const [m, ax] of model.spin) m.rotation[ax] += spinRate * dt;
+    if (!phys.crashed && blds.hit && blds.hit(phys.pos.x, phys.pos.y, phys.pos.z)) phys.crashed = 'Hit a building';
     if (phys.crashed && !phys.boomed) { phys.boomed = true; fx.explode(phys.pos, pick.v === 'drone' ? 0.25 : pick.v === 'jet' ? 1.6 : 1); engine.set(0, 0, 0); setTimeout(() => { if (phys && phys.crashed) { $('crashMsg').textContent = phys.crashed; $('crash').hidden = false; } }, 1600); }
     fx.watch(dt, !phys.crashed && !phys.onGround && Math.abs(phys.bank) < 0.35 && Math.abs(phys.vel.y) < 5, !phys.crashed);
     if (!phys.crashed) engine.set(phys.throttle, phys.speed);

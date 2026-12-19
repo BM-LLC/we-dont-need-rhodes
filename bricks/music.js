@@ -132,6 +132,7 @@ export function createMusic({ onSong } = {}) {
   }
   function advance() { if (++step >= 64) { step = 0; if (++part >= FORM.length) { part = 0; song = (song + 1) % SONGS.length; onSong && onSong(SONGS[song].name); } } }
   function tick() {
+    if (nextT < ctx.currentTime - 0.05) nextT = ctx.currentTime + 0.06; // after the phone slept: skip missed notes instead of cramming them
     while (nextT < ctx.currentTime + 0.18) { try { play(nextT); } catch (e) {} nextT += 60 / SONGS[song].bpm / 4; advance(); }
   }
   function start() {
