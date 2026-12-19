@@ -6,13 +6,15 @@ import { createWorld } from './bricks/world.js';
 import { VEHICLES, buildModel } from './bricks/aircraft.js';
 import { WingFlight, HoverFlight } from './bricks/flight.js';
 import { createControls } from './bricks/controls.js';
-import { unlockAudio, createEngine } from './bricks/audio.js';
+import { unlockAudio, createEngine, setEngineVolume } from './bricks/audio.js';
+import { createMusic } from './bricks/music.js';
 import { createMultiplayer } from './bricks/multiplayer.js';
 import { createBuildings } from './bricks/buildings.js';
 import { createTrees } from './bricks/trees.js';
 import { createJam } from './bricks/jam.js';
 import { createFX } from './bricks/fx.js';
 import { createGoogle3D } from './bricks/google3d.js';
+import { GOOGLE_3D_KEY } from './config.js';
 
 const $ = id => document.getElementById(id);
 window.__started = true;
@@ -84,10 +86,23 @@ chips($('pickS'), SPAWNS.map(s => [s.id, s.label]), 's');
 chips($('pickSens'), [['soft', 'Soft'], ['normal', 'Normal'], ['sharp', 'Sharp']], 'sens', () => { ctl.st.sens = pick.sens; store.sens = pick.sens; save(); });
 $('optInvert').checked = !!store.invert; $('optAssist').checked = store.assist !== false;
 $('callsign').value = store.name || '';
+// sound: engine and music volumes, saved in this browser
+const vE = store.volE ?? 45, vM = store.volM ?? 50;
+$('volE').value = vE; $('volM').value = vM; setEngineVolume(vE / 100);
+let songT = 0; const music = createMusic({ onSong: n => { $('song').textContent = '♪ ' + n; $('song').hidden = false; clearTimeout(songT); songT = setTimeout(() => { $('song').hidden = true; }, 4000); } });
+music.setVolume(vM / 100);
+$('volE').oninput = () => { store.volE = +$('volE').value; setEngineVolume(store.volE / 100); save(); };
+$('volM').oninput = () => { store.volM = +$('volM').value; music.setVolume(store.volM / 100); if (store.volM > 0 && store.music !== false && running && !music.on) music.start(); save(); };
+$('nextSong').onclick = () => { try { unlockAudio(); } catch (e) {} if (!music.on && (store.volM ?? 50) > 0) { store.music = true; save(); music.start(); } music.next(); markMusic(); };
+const markMusic = () => $('bMusic').classList.toggle('on', music.on);
+$('bMusic').onclick = () => { if (!music.on && (store.volM ?? 50) === 0) { store.volM = 50; $('volM').value = 50; music.setVolume(0.5); } store.music = music.toggle(); save(); markMusic(); };
 // Google 3D: the key is kept only in this browser (localStorage), never in the game files
 const GKEY = 'rhodes-gkey';
 let gkey = ''; try { gkey = localStorage.getItem(GKEY) || ''; } catch (e) {}
-$('gkey').value = gkey; $('optG3d').checked = !!store.g3d && !!gkey;
+const siteKey = (GOOGLE_3D_KEY || '').trim();
+$('gkey').value = gkey; $('gkey').placeholder = siteKey ? 'Built-in key' : 'Map Tiles key';
+$('optG3d').checked = (siteKey || gkey) ? store.g3d !== false : false;
+if (!gkey) gkey = siteKey;
 let g3d = null, g3dOn = false;
 function setGoogle(on) {
   g3dOn = on && !!g3d && !g3d.failed;
@@ -169,10 +184,12 @@ $('fly').onclick = () => {
   store.v = pick.v; store.s = pick.s; store.invert = $('optInvert').checked; store.assist = $('optAssist').checked;
   store.name = $('callsign').value.trim().slice(0, 16);
   gkey = $('gkey').value.trim(); try { gkey ? localStorage.setItem(GKEY, gkey) : localStorage.removeItem(GKEY); } catch (e) {}
+  if (!gkey) gkey = siteKey;
   store.g3d = $('optG3d').checked; save();
   startGoogle();
   $('menu').hidden = true; $('help').hidden = true;
   try { unlockAudio(); } catch (e) {}
+  if (store.music !== false && (store.volM ?? 50) > 0 && !music.on) music.start(); markMusic();
   try { start(); } catch (e) { $('menu').hidden = false; $('loading').hidden = false; say('Error: ' + e.message); return; }
   const el = document.documentElement;
   try { if (matchMedia('(pointer: coarse)').matches && el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) {}

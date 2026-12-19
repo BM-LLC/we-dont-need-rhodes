@@ -51,6 +51,8 @@ body.cockpit #att{display:block}
 #gattr{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(58px + env(safe-area-inset-bottom));font-size:11px;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis;z-index:3}
 #gattr b{font-weight:700;letter-spacing:.3px}
 #gnote{position:fixed;left:50%;top:30%;transform:translateX(-50%);max-width:70vw;text-align:center;background:rgba(10,22,38,.9);padding:8px 14px;border-radius:12px;font-size:14px;z-index:4}
+#song{top:calc(52px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:600 14px Saira;background:var(--panel);padding:4px 12px;border-radius:12px;pointer-events:none}
+input[type=range]{width:110px;accent-color:var(--acc);touch-action:pan-x}
 #callsign{width:110px;height:36px;border-radius:18px;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;font:16px Saira;padding:0 12px;-webkit-user-select:text;user-select:text}
 .zone{position:fixed;top:30%;bottom:0;z-index:3}
 #zl{left:0;width:40%}#zr{right:0;width:40%}
@@ -106,7 +108,7 @@ body.noturn #turn{display:none!important}
   <div id="near"></div>
 </div>
 <div class="ui" id="warn"></div>
-<div id="flash"></div><div id="scare"></div>
+<div class="ui" id="song" hidden></div><div id="flash"></div><div id="scare"></div>
 <div class="ui" id="gattr" hidden><b>Google</b> <span id="gattrTxt"></span></div><div class="ui" id="gnote" hidden></div>
 <div class="ui" id="jam"><b id="jStuck">0 min</b><small>STUCK</small><b id="jMoved">0 ft</b><small>MOVED</small><b>Never</b><small>ETA</small><span id="jMsg"></span></div>
 <canvas class="ui" id="mini" width="236" height="262"></canvas>
@@ -117,7 +119,7 @@ body.noturn #turn{display:none!important}
 <div class="hint" id="hl">Power · Rudder</div><div class="hint" id="hr">Pitch · Bank</div>
 <canvas class="ui" id="att" width="120" height="120"></canvas>
 <div class="ui" id="bar">
-  <button id="bBoost">BOOST</button><button id="bHonk">HONK</button><button id="bGear" class="on">GEAR</button><button id="bFlaps">FLAPS</button><button id="bBrake">BRAKE</button><button id="bView">VIEW</button><button id="bMenu">☰</button>
+  <button id="bBoost">BOOST</button><button id="bHonk">HONK</button><button id="bGear" class="on">GEAR</button><button id="bFlaps">FLAPS</button><button id="bBrake">BRAKE</button><button id="bView">VIEW</button><button id="bMusic" class="on">♪</button><button id="bMenu">☰</button>
 </div>
 
 <div class="over" id="loading"><div><h1>We Don't Need <span>Rhodes</span></h1><div id="loadmsg">Loading…</div></div></div>
@@ -127,6 +129,7 @@ body.noturn #turn{display:none!important}
   <div class="chips" id="pickV"></div>
   <div class="chips" id="pickS"></div>
   <div class="row"><div class="chips" id="pickSens" style="margin:0"></div><label><input type="checkbox" id="optAssist">Auto-level</label><label><input type="checkbox" id="optInvert">Invert</label></div>
+  <div class="row"><label>Engine<input type="range" id="volE" min="0" max="100"></label><label>Music<input type="range" id="volM" min="0" max="100"></label><button class="chip" id="nextSong">Next song</button></div>
   <div class="row"><input id="callsign" maxlength="16" placeholder="Call sign" autocomplete="off"><span id="online"></span>
   <span class="src">Map: © OpenStreetMap contributors, Overture · Copernicus Sentinel-2 2025 · USGS/NOAA</span></div>
   <div class="row"><label><input type="checkbox" id="optG3d">Google 3D</label><input id="gkey" type="password" placeholder="Map Tiles key" autocomplete="off" spellcheck="false"><button class="q" data-help>?</button></div>
@@ -142,10 +145,11 @@ body.noturn #turn{display:none!important}
     <dt>Land</dt><dd>Slow down, flaps on, gear down (jet), gentle descent under 900 fpm, wings level.</dd>
     <dt>Seaplane</dt><dd>Lands on the Bay and lakes.</dd>
     <dt>★</dt><dd>Landmark you're flying over shows in the top box.</dd>
+    <dt>♪</dt><dd>Music on/off. Volumes and Next song are in the menu.</dd>
     <dt>Boost</dt><dd>Hold for a burst of speed.</dd>
     <dt>Washington Bridge</dt><dd>Traffic. Forever. Gas up, swipe to change lanes, honk if it helps.</dd>
     <dt>Call sign</dt><dd>Your name for friends. Flying together works in the Claude page version.</dd>
-    <dt>Google 3D</dt><dd>Photo-real 3D from Google. Paste your own Map Tiles key once; it stays on this device only. Uses your Google free monthly allowance.</dd>
+    <dt>Google 3D</dt><dd>Photo-real 3D from Google. On by default when the site has a key. A key typed here overrides it on this device.</dd>
     <dt>Keyboard</dt><dd>W/S pitch · A/D bank · Q/E turn · Shift/Ctrl power or climb · X boost · G flaps · L gear · B brake · C view · Esc menu</dd>
   </dl>
 </div></div>

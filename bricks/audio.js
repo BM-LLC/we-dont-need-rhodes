@@ -1,5 +1,7 @@
 // Brick: audio — synthesized engine sounds; set up to play on iPhone with the silent switch on.
-let ctx = null, unlockEl = null;
+let ctx = null, unlockEl = null, engBus = null, engVol = 0.45;
+// engine volume, 0..1 (the music has its own volume)
+export function setEngineVolume(v) { engVol = v; if (engBus) engBus.gain.setTargetAtTime(v, ctx.currentTime, 0.05); }
 
 function silentWavUrl() {
   const n = 4410, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
@@ -19,41 +21,83 @@ export function unlockAudio() {
   try { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); } catch (e) { ctx = null; }
   return ctx;
 }
-function noiseBuf() {
-  const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = b.getChannelData(0);
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b;
+// ---- sound loops, built once per engine type (smooth pitch: we only change playback speed)
+const R = () => ctx.sampleRate;
+function buf(sec, fill) { const n = Math.round(R() * sec), b = ctx.createBuffer(1, n, R()); fill(b.getChannelData(0), R()); return b; }
+function pink(d) { let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1;
+  b0 = .99886 * b0 + w * .0555179; b1 = .99332 * b1 + w * .0750759; b2 = .969 * b2 + w * .153852; b3 = .8665 * b3 + w * .3104856; b4 = .55 * b4 + w * .5329522; b5 = -.7616 * b5 - w * .016898;
+  d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + w * .5362) * .11; } }
+function smoothLoop(d, fade) { // crossfade the end into the start so loops never click
+  const n = Math.min(fade, d.length >> 2); for (let i = 0; i < n; i++) { const t = i / n; d[i] = d[i] * t + d[d.length - n + i] * (1 - t); } }
+function normalize(d, peak = 0.9) { let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); if (m) for (let i = 0; i < d.length; i++) d[i] *= peak / m; }
+const cache = {};
+function loopFor(kind) {
+  if (cache[kind]) return cache[kind];
+  let b;
+  if (kind === 'pink') b = buf(3, d => { pink(d); smoothLoop(d, 4000); normalize(d); });
+  if (kind === 'piston') b = buf(1, (d, sr) => { // flat-four at idle-ish: 40 firing pulses a second, uneven like a real engine
+    const fires = 40, per = sr / fires;
+    for (let k = 0; k < fires; k++) { const a = 0.75 + Math.random() * 0.35, f = 95 + Math.random() * 20, o = Math.round(k * per);
+      for (let i = 0; i < per * 1.6; i++) { const j = (o + i) % d.length, t = i / sr; d[j] += a * Math.exp(-t * 55) * (Math.sin(2 * Math.PI * f * t) + 0.35 * Math.sin(2 * Math.PI * f * 2.1 * t)); } }
+    for (let i = 0; i < d.length; i++) d[i] += 0.25 * Math.sin(2 * Math.PI * 80 * i / sr) + 0.12 * Math.sin(2 * Math.PI * 160 * i / sr); // propeller hum
+    let y = 0; for (let i = 0; i < d.length; i++) { y += (d[i] - y) * 0.18; d[i] = y; } // soften the edges
+    normalize(d); });
+  if (kind === 'rotor') b = buf(1, (d, sr) => { // two-blade rotor: 10 deep blade thumps a second
+    const slaps = 10, per = sr / slaps;
+    for (let k = 0; k < slaps; k++) { const o = Math.round(k * per), a = 0.85 + Math.random() * 0.2;
+      for (let i = 0; i < per; i++) { const t = i / sr, e = Math.exp(-t * 28); d[(o + i) % d.length] += a * e * (Math.sin(2 * Math.PI * 48 * t) * 0.9 + (Math.random() * 2 - 1) * 0.35 * Math.exp(-t * 60)); } }
+    let y = 0; for (let i = 0; i < d.length; i++) { y += (d[i] - y) * 0.12; d[i] = y; }
+    normalize(d); });
+  cache[kind] = b; return b;
 }
 export function createEngine(type) {
   if (!ctx) return { set() {}, stop() {} };
   try { return makeEngine(type); } catch (e) { return { set() {}, stop() {} }; }
 }
 function makeEngine(type) {
-  const out = ctx.createGain(); out.gain.value = 0; out.connect(ctx.destination);
-  const nodes = [], noise = ctx.createBufferSource(); noise.buffer = noiseBuf(); noise.loop = true; nodes.push(noise);
-  const nf = ctx.createBiquadFilter(), ng = ctx.createGain(); noise.connect(nf).connect(ng).connect(out);
-  const wind = ctx.createBufferSource(); wind.buffer = noise.buffer; wind.loop = true; nodes.push(wind);
-  const wf = ctx.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 500; const wg = ctx.createGain(); wg.gain.value = 0;
-  wind.connect(wf).connect(wg).connect(out);
-  const osc = [], lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.connect(out);
-  const og = ctx.createGain(); og.connect(lp);
-  const mk = (t, m, g) => { const o = ctx.createOscillator(); o.type = t; const gg = ctx.createGain(); gg.gain.value = g; o.connect(gg).connect(og); osc.push([o, m]); nodes.push(o); };
-  let am = null;
-  if (type === 'prop') { mk('sawtooth', 1, 0.5); mk('sawtooth', 2.01, 0.25); mk('square', 0.5, 0.2); nf.type = 'lowpass'; nf.frequency.value = 700; ng.gain.value = 0.15; lp.frequency.value = 900; }
-  if (type === 'jet') { mk('sine', 40, 0.06); nf.type = 'bandpass'; nf.Q.value = 0.6; ng.gain.value = 0.9; lp.frequency.value = 6000; }
-  if (type === 'heli') { mk('sawtooth', 1, 0.15); nf.type = 'lowpass'; nf.frequency.value = 400; ng.gain.value = 0.8; lp.frequency.value = 500;
-    am = ctx.createOscillator(); am.type = 'sine'; const amg = ctx.createGain(); amg.gain.value = 0.5; am.connect(amg).connect(ng.gain); nodes.push(am); }
-  if (type === 'drone') { mk('sawtooth', 1, 0.3); mk('sawtooth', 1.013, 0.3); mk('sawtooth', 2.02, 0.12); nf.type = 'highpass'; nf.frequency.value = 2000; ng.gain.value = 0.05; lp.frequency.value = 2500; }
-  nodes.forEach(n => n.start());
+  const t0 = ctx.currentTime, nodes = [];
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2;
+  if (!engBus) { engBus = ctx.createGain(); engBus.gain.value = engVol; engBus.connect(ctx.destination); }
+  const out = ctx.createGain(); out.gain.value = 0; out.connect(comp).connect(engBus);
+  const src = (kind, rate = 1) => { const s = ctx.createBufferSource(); s.buffer = loopFor(kind); s.loop = true; s.playbackRate.value = rate;
+    s.loopStart = 0; nodes.push(s); return s; };
+  const chain = (a, ...fx) => { let n = a; for (const f of fx) { n.connect(f); n = f; } return n; };
+  const filt = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+  const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  // wind past the airframe, grows with speed
+  const wind = src('pink', 0.9), wf = filt('bandpass', 400, 0.5), wg = gain(0); chain(wind, wf, wg).connect(out);
+  const L = {}; // the layers each engine moves with throttle
+  if (type === 'prop') {
+    L.eng = src('piston'); L.ef = filt('lowpass', 900, 0.8); L.eg = gain(0.8); chain(L.eng, L.ef, L.eg).connect(out);
+    L.air = src('pink', 1.1); L.af = filt('lowpass', 300); L.ag = gain(0.25); chain(L.air, L.af, L.ag).connect(out);
+  }
+  if (type === 'jet') {
+    L.roar = src('pink', 0.7); L.rf = filt('lowpass', 500, 0.5); L.rg = gain(0.9); chain(L.roar, L.rf, L.rg).connect(out);
+    L.hiss = src('pink', 1.3); L.hf = filt('bandpass', 2500, 0.8); L.hg = gain(0.1); chain(L.hiss, L.hf, L.hg).connect(out);
+    L.whine = ctx.createOscillator(); L.whine.type = 'sine'; L.wf = filt('lowpass', 4000); L.wg2 = gain(0.02); chain(L.whine, L.wf, L.wg2).connect(out); nodes.push(L.whine);
+  }
+  if (type === 'heli') {
+    L.rot = src('rotor'); L.rf = filt('lowpass', 700); L.rg = gain(1); chain(L.rot, L.rf, L.rg).connect(out);
+    L.turb = src('pink', 1.2); L.tf = filt('bandpass', 1800, 1.2); L.tg = gain(0.08); chain(L.turb, L.tf, L.tg).connect(out);
+  }
+  if (type === 'drone') {
+    L.m = [0, 1.012, 0.988, 1.021].map(k => { const o = ctx.createOscillator(); o.type = 'triangle'; nodes.push(o); o._k = k; const g = gain(0.12); chain(o, g); return [o, g]; });
+    L.mf = filt('lowpass', 2200, 0.6); L.m.forEach(([, g]) => g.connect(L.mf)); L.mf.connect(out);
+    L.wash = src('pink', 1.4); L.pf = filt('bandpass', 1200, 0.7); L.pg = gain(0.18); chain(L.wash, L.pf, L.pg).connect(out);
+  }
+  nodes.forEach(n => n.start(t0));
+  const T = (p, v, k = 0.12) => p.setTargetAtTime(v, ctx.currentTime, k);
   return {
     set(rpm, speed, vol = 1) {
-      const t = ctx.currentTime;
-      const base = { prop: 22 + 48 * rpm, jet: 1, heli: 18 + 4 * rpm, drone: 160 + 140 * rpm }[type];
-      for (const [o, m] of osc) o.frequency.setTargetAtTime(type === 'jet' ? 1800 + 3500 * rpm : base * m, t, 0.08);
-      if (type === 'jet') nf.frequency.setTargetAtTime(500 + 2500 * rpm, t, 0.1);
-      if (am) am.frequency.setTargetAtTime(base, t, 0.1);
-      wg.gain.setTargetAtTime(Math.min(0.5, speed * speed / 20000), t, 0.2);
-      out.gain.setTargetAtTime(vol * (0.12 + 0.18 * rpm), t, 0.1);
+      rpm = Math.max(0, Math.min(1, rpm || 0)); speed = speed || 0;
+      if (type === 'prop') { T(L.eng.playbackRate, 0.55 + 1.05 * rpm); T(L.ef.frequency, 600 + 1400 * rpm); T(L.eg.gain, 0.55 + 0.45 * rpm); T(L.ag.gain, 0.1 + 0.3 * rpm); }
+      if (type === 'jet') { T(L.rf.frequency, 350 + 1300 * rpm, 0.3); T(L.rg.gain, 0.5 + 0.6 * rpm, 0.3); T(L.hf.frequency, 1500 + 2500 * rpm, 0.4); T(L.hg.gain, 0.04 + 0.16 * rpm, 0.3);
+        T(L.whine.frequency, 900 + 2200 * rpm, 0.6); T(L.wg2.gain, 0.012 + 0.02 * rpm, 0.4); }
+      if (type === 'heli') { T(L.rot.playbackRate, 0.92 + 0.14 * rpm, 0.3); T(L.rf.frequency, 500 + 500 * rpm); T(L.tg.gain, 0.05 + 0.06 * rpm); }
+      if (type === 'drone') { const f = 170 + 230 * rpm; L.m.forEach(([o]) => T(o.frequency, f * (o._k || 1), 0.06)); T(L.mf.frequency, 1600 + 1800 * rpm); T(L.pg.gain, 0.08 + 0.2 * rpm); }
+      T(wf.frequency, 300 + Math.min(1200, speed * 6), 0.3); T(wg.gain, Math.min(0.35, speed * speed / 25000), 0.3);
+      T(out.gain, vol * (0.18 + 0.12 * rpm), 0.15);
     },
-    stop() { out.gain.setTargetAtTime(0, ctx.currentTime, 0.05); setTimeout(() => { nodes.forEach(n => { try { n.stop(); } catch (e) {} }); out.disconnect(); }, 300); },
+    stop() { T(out.gain, 0, 0.06); setTimeout(() => { nodes.forEach(n => { try { n.stop(); } catch (e) {} }); try { out.disconnect(); comp.disconnect(); } catch (e) {} }, 400); },
   };
 }
