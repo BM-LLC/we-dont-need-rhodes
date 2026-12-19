@@ -14,6 +14,7 @@ import { createTrees } from './bricks/trees.js';
 import { createJam } from './bricks/jam.js';
 import { createFX } from './bricks/fx.js';
 import { createGoogle3D } from './bricks/google3d.js';
+import { openNetRoom, newCode } from './bricks/netroom.js';
 import { GOOGLE_3D_KEY } from './config.js';
 
 const $ = id => document.getElementById(id);
@@ -161,6 +162,24 @@ document.querySelectorAll('[data-help]').forEach(b => b.onclick = () => { $('hel
 
 // ---------- multiplayer (lights up when the room is available)
 const mp = createMultiplayer({ scene, buildModel, vehicles: VEHICLES, onCount: n => { $('online').textContent = n > 1 ? `${n} flying here` : ''; } });
+
+// ---------- fly with friends here: Host shows a code, friends Join with it
+let net = null, netBusy = false;
+const mpStat = (t, ok = true) => { $('mpStat').textContent = t; $('mpStat').style.color = ok ? '#4de0ff' : '#ff8a8a'; };
+function markNet() { $('mpHost').textContent = net && net.host ? 'Leave' : 'Host'; $('mpJoin').textContent = net && !net.host ? 'Leave' : 'Join'; }
+function leaveNet() { const r = net; net = null; mp.detach(); if (r) r.close(); mpStat(''); markNet(); }
+async function goNet(host) {
+  if (netBusy) return; if (net) { leaveNet(); return; }
+  const code = host ? newCode() : $('mpCode').value.trim().toUpperCase();
+  if (!host && code.length < 5) { mpStat('Type the 5-letter code', false); return; }
+  netBusy = true; mpStat(host ? 'Starting…' : 'Joining…');
+  try { net = await openNetRoom({ code, host, onStatus: (t, ok) => { mpStat(t, ok); if (!ok && net && !net.host) leaveNet(), mpStat(t, false); } });
+    mp.attach(net); if (host) $('mpCode').value = code; }
+  catch (e) { net = null; mpStat(e.message || 'Could not connect', false); }
+  netBusy = false; markNet();
+}
+$('mpHost').onclick = () => (net && !net.host ? leaveNet() : goNet(true));
+$('mpJoin').onclick = () => (net && net.host ? leaveNet() : goNet(false));
 
 // ---------- flying
 let veh = null, phys = null, model = null, engine = null, running = false;

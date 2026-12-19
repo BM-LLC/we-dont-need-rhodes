@@ -4,14 +4,17 @@ export function createMultiplayer({ scene, buildModel, vehicles, onCount }) {
   let room = null, last = 0;
   const others = new Map(); // peer -> { v, model, pos, quat, tPos, tQuat, tag }
   const tagBox = document.getElementById('tags');
-  (async () => {
-    try { room = await window.claude?.use?.('room'); } catch (e) { room = null; }
-    if (!room) return;
+  function attach(r) {
+    room = r;
     room.onPeers(ch => {
       for (const p of ch.left) drop(p.peer);
       for (const p of [...ch.joined, ...ch.updated]) if (!p.sameTab) upsert(p);
       onCount(ch.peers.filter(p => p.kind === 'viewer').length);
-    }, () => { room = null; });
+    }, () => { if (room === r) room = null; for (const k of [...others.keys()]) drop(k); });
+  }
+  (async () => { // the Claude page has a live room; elsewhere use Host/Join (netroom brick)
+    let r = null; try { r = await window.claude?.use?.('room'); } catch (e) { r = null; }
+    if (r) attach(r);
   })();
   const num = v => (typeof v === 'number' && isFinite(v) ? v : 0);
   function upsert(p) {
@@ -48,5 +51,6 @@ export function createMultiplayer({ scene, buildModel, vehicles, onCount }) {
       }
     },
     others: () => [...others.values()],
+    attach, detach() { const r = room; room = null; for (const k of [...others.keys()]) drop(k); return r; },
   };
 }
