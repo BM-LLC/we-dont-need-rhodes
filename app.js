@@ -12,6 +12,8 @@ import { createMultiplayer } from './bricks/multiplayer.js';
 import { createBuildings } from './bricks/buildings.js';
 import { createTrees } from './bricks/trees.js';
 import { createJam } from './bricks/jam.js';
+import { createCritter } from './bricks/critter.js';
+import { createRoadLabels } from './bricks/roadlabels.js';
 import { createFX } from './bricks/fx.js';
 import { createGoogle3D } from './bricks/google3d.js';
 import { openNetRoom, newCode } from './bricks/netroom.js';
@@ -68,6 +70,33 @@ world.populate();
 const blds = createBuildings({ scene: mapRoot, terrain });
 const trees = await createTrees({ scene: mapRoot, terrain, geo, url: 'data/trees.png' });
 const jam = createJam({ scene, geo, world, terrain }); window.__jam = jam; // test hook
+const crit = createCritter({ scene, terrain, blds }); window.__crit = crit;
+// main-road name tags (fade in when low) and town-line cards
+let labels = null, towns = null, townT = 0, townNow;
+getJSON('data/roadlabels.json').then(d => { labels = createRoadLabels({ scene, data: d, terrain }); window.__labels = labels; }).catch(() => {});
+getJSON('data/towns.json').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
+function inPoly(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+function townAt(x, z) { if (!towns) return null; for (const t of towns) for (const r of t.r) { const [x0, x1, z0, z1] = r.b; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && inPoly(r.p, x, z)) return t; } return null; }
+const STATE = { RI: 'Rhode Island', MA: 'Massachusetts', CT: 'Connecticut' };
+function townTick(dt, pos) {
+  if ((townT += dt) < 0.5 || !towns) return; townT = 0;
+  const t = townAt(pos.x, pos.z), n = t ? t.n : null; if (n === townNow) return; townNow = n; if (!t) return;
+  const el = $('town'); el.innerHTML = `<small>Welcome to</small><b>${t.n}</b><small>${STATE[t.s] || ''}</small>`;
+  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+}
+window.__townAt = townAt; // test hook
+window.__crashNow = () => { if (phys && running) phys.crashed = 'Test crash'; }; // test hook
+const CRIT = { bird: ['Height · Turn', 'Speed · Turn', 'Gull · hold left stick down to land'], walk: ['Turn', 'Walk · Turn', 'On foot'], drive: ['Turn', 'Gas · Steer', 'Car'], boat: ['Turn', 'Throttle · Steer', 'Boat'] };
+crit.onMode(m => { document.body.dataset.crit = m; const t = CRIT[m]; $('hl').textContent = t[0]; $('hr').textContent = t[1]; $('critTag').textContent = t[2]; showHints();
+  $('bCar').querySelector('path').setAttribute('d', m === 'drive' ? 'M12 3.5a2 2 0 1 0 0 4 2 2 0 1 0 0-4M12 8v6M8 10.5h8M12 14l-3 6M12 14l3 6' : 'M3 15l2-5h14l2 5v3H3zM6 18v2M18 18v2M7 10l1.5-3h7L17 10'); });
+function goCritter(at, hdg) { // after a crash: poof into a low-flying gull
+  ctl.st.mode = 'hover'; document.body.dataset.kind = 'critter'; if (engine) engine.set(0, 0, 0); camInit = true; crit.start(at, hdg);
+}
+function backToAir() { // hop back into your aircraft, airborne right where you are
+  const p = VEHICLES[pick.v], P = crit.pos, gh = terrain.height(P.x, P.z);
+  const at = { x: P.x, z: P.z, y: Math.max(gh, 0) + (p.kind === 'wing' ? 320 : 60), hdg: crit.hdg * 180 / Math.PI, ground: false, speed: p.kind === 'wing' ? p.vref * 1.7 : 0 };
+  crit.stop(); start(at);
+}
 // golden-hour light for the bridge mode, normal daylight everywhere else
 function mood(dusk) {
   const d = scene.userData.dome, col = d && d.geometry.attributes.color;
@@ -162,10 +191,11 @@ for (const [id, key] of [['bBoost', 'boost']]) {
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $(id).addEventListener(ev, () => { ctl.st[key] = false; $(id).classList.remove('on'); });
 }
 $('bHonk').onclick = () => { jam.honk(); hornSound(); };
+$('bCar').onclick = () => crit.toggleCar(); $('bAir').onclick = () => backToAir();
 $('bBrake').addEventListener('pointerdown', () => { ctl.st.brake = true; $('bBrake').classList.add('on'); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('bBrake').addEventListener(ev, () => { ctl.st.brake = false; $('bBrake').classList.remove('on'); });
 $('turnOk').onclick = () => document.body.classList.add('noturn');
-$('mini').onclick = () => $('mini').classList.toggle('big');
+$('mini').onclick = () => { miniZoom = miniZoom > 1 ? 1 : 4; $('mini').classList.toggle('zoom', miniZoom > 1); };
 document.querySelectorAll('[data-help]').forEach(b => b.onclick = () => { $('help').hidden = !$('help').hidden; });
 
 // ---------- multiplayer (lights up when the room is available)
@@ -203,7 +233,8 @@ function spawnFor(id, p) {
 let jamOn = false, hintT = 0;
 // stick labels show for a few seconds at the start, then fade away
 function showHints() { for (const id of ['hl', 'hr']) { $(id).style.transition = 'none'; $(id).style.opacity = 1; } clearTimeout(hintT); hintT = setTimeout(() => { for (const id of ['hl', 'hr']) { $(id).style.transition = 'opacity 1s'; $(id).style.opacity = 0; } }, 5000); }
-function start() {
+function start(at) {
+  townNow = undefined; crit.stop(); delete document.body.dataset.crit;
   if (pick.v === 'jam') {
     if (model) { scene.remove(model.group); model = null; } if (engine) engine.set(0, 0, 0);
     jamOn = true; jam.start(); mood(true); fx.rearm(); ctl.st.mode = 'car'; document.body.dataset.kind = 'car'; phys = null;
@@ -214,7 +245,7 @@ function start() {
   if (model) scene.remove(model.group);
   model = buildModel(pick.v); scene.add(model.group);
   veh = p; phys = p.kind === 'wing' ? new WingFlight(p) : new HoverFlight(p);
-  phys.reset(spawnFor(pick.s, p));
+  phys.reset(at && at.x !== undefined ? at : spawnFor(pick.s, p));
   Object.assign(ctl.st, { mode: p.kind, throttle: phys.throttle, flaps: false, gear: true, invert: $('optInvert').checked, assist: $('optAssist').checked });
   $('bFlaps').classList.remove('on'); $('bGear').classList.add('on');
   document.body.dataset.kind = p.kind; document.body.classList.toggle('retract', !!p.retract);
@@ -238,7 +269,7 @@ $('fly').onclick = () => {
 };
 $('again').onclick = () => start();
 $('toMenu').onclick = () => openMenu();
-function openMenu() { setGoogle(false); running = false; jamOn = false; jam.stop(); mood(false); if (engine) engine.set(0, 0, 0); mp.idle(); $('crash').hidden = true; $('menu').hidden = false; }
+function openMenu() { crit.stop(); setGoogle(false); running = false; jamOn = false; jam.stop(); mood(false); if (engine) engine.set(0, 0, 0); mp.idle(); $('crash').hidden = true; $('menu').hidden = false; }
 
 // ---------- camera
 let camInit = true; const tv = new THREE.Vector3(), lk = new THREE.Vector3(), fw = new THREE.Vector3(), cq = new THREE.Quaternion();
@@ -280,11 +311,18 @@ function hud() {
   const out = Math.abs(phys.pos.x) > geo.width / 2 - 2500 || Math.abs(phys.pos.z) > geo.depth / 2 - 2500;
   $('warn').textContent = phys.stall ? 'STALL' : (veh.retract && !ctl.st.gear && ft - 3.28 * (terrain.height(phys.pos.x, phys.pos.z)) < 600 && vs < 0) ? 'GEAR UP' : out ? 'Edge of map — turn back' : '';
   if (view === 1) attitude();
-  const W = $('mini').width, H = $('mini').height, big = $('mini').classList.contains('big'); mctx.drawImage(miniImg, 0, 0, W, H);
-  if (big) { mctx.fillStyle = '#ffd34d'; for (const L of world.landmarks) { const f = geo.frac(L.x, L.z); mctx.fillRect(f.u * W - 1.5, f.v * H - 1.5, 3, 3); } }
-  mctx.fillStyle = '#4de0ff'; for (const o of mp.others()) { const f = geo.frac(o.pos.x, o.pos.z); mctx.beginPath(); mctx.arc(f.u * W, f.v * H, 4, 0, 7); mctx.fill(); }
-  const f = geo.frac(phys.pos.x, phys.pos.z), a = phys.hdg * Math.PI / 180;
-  mctx.save(); mctx.translate(f.u * W, f.v * H); mctx.rotate(a); mctx.fillStyle = '#ff3d6e'; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5;
+  miniMap(phys.pos, phys.hdg);
+}
+let miniZoom = 1;
+function miniMap(P, hdg) { // radar map; tap it for 4x zoom around you
+  const W = $('mini').width, H = $('mini').height, iw = miniImg.naturalWidth || 1, ih = miniImg.naturalHeight || 1, f = geo.frac(P.x, P.z);
+  const sw = iw / miniZoom, sh = ih / miniZoom, sx = miniZoom > 1 ? f.u * iw - sw / 2 : 0, sy = miniZoom > 1 ? f.v * ih - sh / 2 : 0;
+  const to = q => { const g = geo.frac(q.x, q.z); return [(g.u * iw - sx) / sw * W, (g.v * ih - sy) / sh * H]; };
+  mctx.fillStyle = '#0b1830'; mctx.fillRect(0, 0, W, H); mctx.drawImage(miniImg, sx, sy, sw, sh, 0, 0, W, H);
+  if (miniZoom > 1) { mctx.fillStyle = '#ffd34d'; for (const L of world.landmarks) { const [x, y] = to(L); if (x > -3 && y > -3 && x < W + 3 && y < H + 3) mctx.fillRect(x - 2, y - 2, 4, 4); } }
+  mctx.fillStyle = '#4de0ff'; for (const o of mp.others()) { const [x, y] = to(o.pos); mctx.beginPath(); mctx.arc(x, y, 4, 0, 7); mctx.fill(); }
+  const [mx, my] = to(P), a = hdg * Math.PI / 180;
+  mctx.save(); mctx.translate(mx, my); mctx.rotate(a); mctx.fillStyle = '#ff3d6e'; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5;
   mctx.beginPath(); mctx.moveTo(0, -8); mctx.lineTo(5, 6); mctx.lineTo(0, 3); mctx.lineTo(-5, 6); mctx.closePath(); mctx.fill(); mctx.stroke(); mctx.restore();
 }
 
@@ -299,6 +337,13 @@ function frame() {
     if (camInit) { cam.position.copy(tv); camInit = false; } else cam.position.lerp(tv, 1 - Math.exp(-dt * 4));
     lk.copy(car.position); lk.y += 1.2; cam.lookAt(lk);
     if (g3dOn) g3d.update(dt, car.position); else { blds.update(dt, car.position, 5); trees.update(car.position, 1e4); }
+    townTick(dt, car.position); if (labels) labels.update(dt, car.position, 1e5, false);
+  } else if (running && crit.active) {
+    crit.step(dt, ctl.read(dt)); crit.camera(cam, dt, camInit); camInit = false;
+    const agl = Math.max(2, cam.position.y - terrain.height(cam.position.x, cam.position.z));
+    if (g3dOn) g3d.update(dt, cam.position); else { blds.update(dt, cam.position, agl); trees.update(cam.position, agl); }
+    if ((hudT += dt) > 0.1) { hudT = 0; miniMap(crit.pos, crit.hdg * 180 / Math.PI); }
+    townTick(dt, crit.pos); if (labels) labels.update(dt, crit.pos, agl);
   } else if (running && phys) {
     const c = ctl.read(dt); acc += dt;
     while (acc >= STEP) { phys.step(STEP, c, terrain); acc -= STEP; }
@@ -307,17 +352,19 @@ function frame() {
     const spinRate = veh.kind === 'wing' ? 20 + phys.throttle * 120 : 40;
     for (const [m, ax] of model.spin) m.rotation[ax] += spinRate * dt;
     if (!phys.crashed && blds.hit && blds.hit(phys.pos.x, phys.pos.y, phys.pos.z)) phys.crashed = 'Hit a building';
-    if (phys.crashed && !phys.boomed) { phys.boomed = true; fx.explode(phys.pos, pick.v === 'drone' ? 0.25 : pick.v === 'jet' ? 1.6 : 1); engine.set(0, 0, 0); setTimeout(() => { if (phys && phys.crashed) fx.jumpScare(); }, 600); setTimeout(() => { if (phys && phys.crashed) { $('crashMsg').textContent = phys.crashed; $('crash').hidden = false; } }, 2300); } // crash: boom, then the scare
+    if (phys.crashed && !phys.boomed) { phys.boomed = true; const at = phys.pos.clone(), hd = phys.hdg, me = phys; fx.poof(at, pick.v === 'drone' ? 0.4 : pick.v === 'jet' ? 1.6 : 1); engine.set(0, 0, 0); setTimeout(() => { if (phys === me) fx.jumpScare(); }, 600); setTimeout(() => { if (phys === me && running) goCritter(at, hd); }, 900); } // crash: poof, the scare, then you're a gull
     if (!phys.crashed) engine.set(phys.throttle, phys.speed);
     updateCamera(dt);
     const agl = phys.pos.y - terrain.height(phys.pos.x, phys.pos.z);
     if (g3dOn) g3d.update(dt, cam.position); else { blds.update(dt, cam.position, agl); trees.update(cam.position, agl); }
+    if (!phys.crashed) townTick(dt, phys.pos); if (labels) labels.update(dt, phys.pos, agl, !phys.crashed);
     const fov = phys.boost ? 74 : 62; if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
     mp.send({ n: store.name || 'Pilot', v: pick.v, p: [phys.pos.x, phys.pos.y, phys.pos.z], q: [phys.quat.x, phys.quat.y, phys.quat.z, phys.quat.w], g: phys.gearDown !== false });
     if ((hudT += dt) > 0.1) { hudT = 0; hud(); }
   } else {
     const t = performance.now() / 1000 * 0.03, c = geo.toWorld(41.62, -71.37);
     cam.position.set(c.x + Math.cos(t) * 26000, 7000, c.z + Math.sin(t) * 26000); cam.lookAt(c.x, 0, c.z);
+    if (labels) labels.update(dt, cam.position, 1e5, false);
   }
   fx.watch(dt, false, false); fx.update(dt); // watch() only animates a crash scare now
   mp.update(dt, cam, innerWidth, innerHeight);

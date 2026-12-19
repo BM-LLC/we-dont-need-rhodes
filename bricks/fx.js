@@ -42,6 +42,15 @@ export function createFX({ scene }) {
       scene.add(m); parts.push({ m, v: new THREE.Vector3(Math.random() - 0.5, Math.random() + 0.4, Math.random() - 0.5).multiplyScalar(26 * size), life: 0, max: 3, grow: 0, debris: true });
     }
   }
+  function poof(pos, size = 1) { // a cartoon puff of smoke and a pop, no fire
+    const ctx = audioCtx(); if (ctx) { noiseBurst(ctx, 0.35, 5000, 400, 0.7); noiseBurst(ctx, 0.9, 900, 80, 0.5); }
+    for (let i = 0; i < 26; i++) {
+      const m = new THREE.Mesh(fire, new THREE.MeshBasicMaterial({ color: [0xffffff, 0xeef2f6, 0xd9dee4, 0xffe6f2][i % 4], transparent: true, opacity: 1, depthWrite: false }));
+      m.position.copy(pos);
+      const v = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.6 - 0.1, Math.random() - 0.5).normalize().multiplyScalar(7 * (0.4 + Math.random()) * size);
+      scene.add(m); parts.push({ m, v, life: 0, max: 1.4 + Math.random() * 0.8, grow: 4 * size, smoke: true });
+    }
+  }
   let scareT = -1, calm = 0, armed = Math.random() < 0.65, when = 30 + Math.random() * 50;
   function jumpScare() {
     scareT = 0; scare.classList.add('on');
@@ -55,7 +64,7 @@ export function createFX({ scene }) {
     }
   }
   return {
-    explode,
+    explode, poof,
     // the scare now only plays on a crash (app calls jumpScare); watch() just animates it
     watch(dt, steady, flying) {
       if (scareT >= 0) { scareT += dt; scare.style.transform = `scale(${1 + scareT * 0.6}) translate(${(Math.random() - 0.5) * 18}px,${(Math.random() - 0.5) * 18}px)`;
