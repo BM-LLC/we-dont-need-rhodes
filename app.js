@@ -101,11 +101,11 @@ async function startGoogle() {
   try {
     const me = await createGoogle3D({ scene, renderer, camera: cam, geo, key: gkey,
       onAttrib: t => { $('gattrTxt').textContent = t; },
-      onError: () => { setGoogle(false); gNote('Google 3D key refused, using the free map'); } });
+      onError: t => { setGoogle(false); gNote('Google 3D off: ' + t, 15000); } });
     me.key = gkey; g3d = me; setGoogle(true);
   } catch (e) { setGoogle(false); gNote('Google 3D did not load, using the free map'); }
 }
-let gNoteT = 0; function gNote(t) { $('gnote').textContent = t; $('gnote').hidden = false; clearTimeout(gNoteT); gNoteT = setTimeout(() => { $('gnote').hidden = true; }, 6000); }
+let gNoteT = 0; function gNote(t, ms = 6000) { $('gnote').textContent = t; $('gnote').hidden = false; clearTimeout(gNoteT); gNoteT = setTimeout(() => { $('gnote').hidden = true; }, ms); }
 $('loading').hidden = true; $('menu').hidden = false;
 
 // ---------- controls

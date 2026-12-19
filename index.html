@@ -50,7 +50,7 @@ body.cockpit #att{display:block}
 #gkey{width:170px;height:36px;border-radius:18px;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;font:14px Saira;padding:0 12px;-webkit-user-select:text;user-select:text}
 #gattr{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(58px + env(safe-area-inset-bottom));font-size:11px;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis;z-index:3}
 #gattr b{font-weight:700;letter-spacing:.3px}
-#gnote{position:fixed;left:50%;top:30%;transform:translateX(-50%);background:rgba(10,22,38,.9);padding:8px 14px;border-radius:12px;font-size:14px;z-index:4}
+#gnote{position:fixed;left:50%;top:30%;transform:translateX(-50%);max-width:70vw;text-align:center;background:rgba(10,22,38,.9);padding:8px 14px;border-radius:12px;font-size:14px;z-index:4}
 #callsign{width:110px;height:36px;border-radius:18px;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;font:16px Saira;padding:0 12px;-webkit-user-select:text;user-select:text}
 .zone{position:fixed;top:30%;bottom:0;z-index:3}
 #zl{left:0;width:40%}#zr{right:0;width:40%}
@@ -92,6 +92,7 @@ body.noturn #turn{display:none!important}
 .src{font-size:11px;color:var(--dim);margin-left:auto}
 @media (max-height:480px){h1{font-size:26px}.chip{height:36px;padding:0 11px;font-size:14px}.card{padding:8px 12px}#fly{height:42px}.row{margin-top:8px}#help dl{font-size:13px}}
 </style>
+<meta name="referrer" content="no-referrer-when-downgrade">
 </head>
 <body data-kind="wing">
 <canvas id="c"></canvas>

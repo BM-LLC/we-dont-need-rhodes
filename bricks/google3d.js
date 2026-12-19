@@ -14,6 +14,9 @@ export async function createGoogle3D({ scene, renderer, camera, geo, key, onAttr
   ]);
 
   const tiles = new TilesRenderer();
+  // send the full page address to Google so a key restricted to this game's path is accepted
+  const REF = { referrerPolicy: 'no-referrer-when-downgrade' };
+  tiles.fetchOptions = { ...REF };
   tiles.registerPlugin(new GoogleCloudAuthPlugin({ apiToken: key, autoRefreshToken: true }));
   const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
   tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco }));
@@ -29,6 +32,15 @@ export async function createGoogle3D({ scene, renderer, camera, geo, key, onAttr
   tiles.setCamera(camera); tiles.setResolutionFromRenderer(camera, renderer);
 
   let anchor = null, failed = false, ready = false;
+  // ask Google once why it said no, so the game can show the real reason
+  async function explain() {
+    try {
+      const r = await fetch('https://tile.googleapis.com/v1/3dtiles/root.json?key=' + encodeURIComponent(key), REF);
+      if (r.ok) return 'Google answered OK on retry; try again';
+      let msg = ''; try { const j = await r.json(); msg = (j.error && (j.error.message || j.error.status)) || ''; } catch (e) {}
+      return `Google ${r.status}: ${msg || r.statusText || 'refused'}`.slice(0, 220);
+    } catch (e) { return 'Could not reach Google (' + (e.message || 'network') + ')'; }
+  }
   const m = new THREE.Matrix4();
   function recenter(x, z) {
     const { lat, lon } = geo.toLatLon(x, z);
@@ -46,7 +58,7 @@ export async function createGoogle3D({ scene, renderer, camera, geo, key, onAttr
 
   tiles.addEventListener('load-error', e => {
     const url = String(e.url || '');
-    if (!ready && (url.includes('root.json') || !anchor)) { failed = true; onError && onError(e.error); }
+    if (!ready && !failed && (url.includes('root.json') || !anchor)) { failed = true; explain().then(t => onError && onError(t)); }
   });
   tiles.addEventListener('load-root-tileset', () => { ready = true; onReady && onReady(); });
 
