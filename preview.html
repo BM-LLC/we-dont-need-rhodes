@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>We Don't Need Rhodes · new look preview</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Saira+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#ff2bd6;--cyan:#22e3ff;--sun1:#ffd36b;--sun2:#ff6a3d;--sun3:#ff2b8a;--night:#0b0320;--glass:rgba(16,6,40,.62);--line:rgba(34,227,255,.55)}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:#fff;font:15px 'Saira Condensed',system-ui,sans-serif;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+/* ---------- backdrop: sunset, stripes sun, lighthouse, neon grid */
+.sky{position:fixed;inset:0;background:linear-gradient(#140533 0%,#3b0b5e 38%,#a5206d 58%,#ff7a45 68%,#1a0630 68.2%)}
+.sun{position:fixed;left:50%;top:22%;width:42vh;height:42vh;transform:translateX(-50%);border-radius:50%;
+  background:linear-gradient(var(--sun1),var(--sun2) 55%,var(--sun3));
+  -webkit-mask:repeating-linear-gradient(transparent 0 58%,#000 58% 100%),linear-gradient(#000 0 58%,transparent 58%);
+  -webkit-mask:linear-gradient(#000 0 52%,transparent 52% 56%,#000 56% 63%,transparent 63% 68%,#000 68% 75%,transparent 75% 81%,#000 81% 88%,transparent 88% 95%,#000 95%);
+          mask:linear-gradient(#000 0 52%,transparent 52% 56%,#000 56% 63%,transparent 63% 68%,#000 68% 75%,transparent 75% 81%,#000 81% 88%,transparent 88% 95%,#000 95%);
+  filter:drop-shadow(0 0 30px rgba(255,90,120,.7))}
+.isle{position:fixed;left:0;right:0;top:calc(68% - 46px);height:46px}
+.grid{position:fixed;left:-50%;right:-50%;top:68%;bottom:-10%;transform-origin:top;transform:perspective(220px) rotateX(62deg);
+  background-image:linear-gradient(var(--pink) 2px,transparent 2px),linear-gradient(90deg,var(--pink) 2px,transparent 2px);background-size:60px 60px;
+  animation:run 1.2s linear infinite;opacity:.85;box-shadow:inset 0 40px 60px var(--night)}
+@keyframes run{to{background-position:0 60px}}
+.scan{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,rgba(0,0,0,.12) 3px 4px)}
+/* ---------- shared neon bits */
+.glass{background:var(--glass);border:1px solid var(--line);border-radius:14px;box-shadow:0 0 14px rgba(34,227,255,.25),inset 0 0 18px rgba(255,43,214,.12);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.chrome{font:900 clamp(22px,5.2vh,40px)/1 Orbitron,sans-serif;letter-spacing:1px;background:linear-gradient(#fff 0%,#b9f4ff 45%,#ff7ad9 52%,#ffd36b 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #3a0057) drop-shadow(0 0 10px rgba(255,43,214,.6))}
+.tag{font:700 10px Orbitron;letter-spacing:3px;color:var(--cyan);text-shadow:0 0 6px var(--cyan)}
+.neon{color:var(--cyan);text-shadow:0 0 8px rgba(34,227,255,.9)}
+.pink{color:var(--pink);text-shadow:0 0 8px rgba(255,43,214,.9)}
+/* ---------- tabs */
+#tabs{position:fixed;top:calc(6px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));z-index:9;display:flex;gap:4px}
+#tabs button{font:700 10px Orbitron;letter-spacing:1px;padding:6px 9px;border-radius:9px;border:1px solid var(--line);background:rgba(10,4,30,.7)}
+#tabs button.on{background:var(--pink);border-color:var(--pink);box-shadow:0 0 12px var(--pink)}
+.view{position:fixed;inset:0;display:none}.view.on{display:block}
+/* ---------- MENU */
+.menu{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(640px,94vw);padding:10px 14px 12px;display:grid;grid-template-columns:1fr auto;gap:8px 12px}
+.menu .head{display:flex;align-items:center;gap:10px;grid-column:1/3}
+.logo{width:clamp(56px,15vh,84px);height:clamp(56px,15vh,84px);flex:0 0 auto;filter:drop-shadow(0 0 8px rgba(255,43,214,.75))}
+.row{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.row::-webkit-scrollbar{display:none}
+.tile{flex:0 0 auto;width:58px;height:52px;border-radius:12px;border:1px solid rgba(255,255,255,.18);display:grid;place-items:center;padding-top:2px;background:rgba(255,255,255,.04)}
+.tile svg{width:34px;height:22px;stroke:#fff;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tile small{font:600 9px Orbitron;letter-spacing:.5px;opacity:.8}
+.tile.on{border-color:var(--cyan);box-shadow:0 0 10px var(--cyan),inset 0 0 12px rgba(34,227,255,.25)}
+.tile.on svg{stroke:var(--cyan)}
+.chip{flex:0 0 auto;height:30px;padding:0 11px;border-radius:15px;border:1px solid rgba(255,255,255,.22);font:600 13px 'Saira Condensed';white-space:nowrap}
+.chip.on{border-color:var(--pink);color:#fff;background:rgba(255,43,214,.25);box-shadow:0 0 10px rgba(255,43,214,.7)}
+.fly{grid-row:2/4;grid-column:2;align-self:stretch;width:96px;border-radius:14px;font:900 22px Orbitron;letter-spacing:2px;color:#1a0020;
+  background:linear-gradient(#ffe48a,#ff7a45 55%,#ff2b8a);box-shadow:0 0 18px rgba(255,90,120,.85),inset 0 -4px 0 rgba(0,0,0,.25)}
+.icons{display:flex;gap:6px;justify-content:flex-end}
+.ib{width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;font-size:15px}
+.ticker{grid-column:1/3;overflow:hidden;white-space:nowrap;border-top:1px dashed rgba(255,43,214,.45);padding-top:6px;font:600 12px 'Saira Condensed';color:#ffd36b}
+.ticker span{display:inline-block;padding-left:100%;animation:tick 22s linear infinite}
+@keyframes tick{to{transform:translateX(-100%)}}
+/* ---------- FLYING HUD */
+.hud{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));display:flex;gap:2px;padding:5px 8px;border-radius:10px}
+.hud{gap:10px}.hud div{display:grid;justify-items:center;min-width:50px}
+.hud b{font:700 19px/1 Orbitron;font-variant-numeric:tabular-nums}
+.hud small{font:600 8px Orbitron;letter-spacing:1.5px;opacity:.75;margin-top:2px}
+.lm{position:absolute;top:calc(56px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));font:700 12px Orbitron;letter-spacing:.5px}
+.radar{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));width:96px;height:96px;border-radius:50%;margin-top:30px;
+  border:2px solid var(--cyan);box-shadow:0 0 12px var(--cyan),inset 0 0 20px rgba(34,227,255,.35);
+  background:radial-gradient(circle,rgba(34,227,255,.12) 0 30%,transparent 31%),repeating-radial-gradient(circle,transparent 0 15px,rgba(34,227,255,.25) 15px 16px),#0d1630}
+.radar:after{content:'';position:absolute;left:50%;top:50%;width:0;height:0;border:6px solid transparent;border-bottom:12px solid var(--pink);transform:translate(-50%,-75%);filter:drop-shadow(0 0 4px var(--pink))}
+.radar i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(34,227,255,.45),transparent 25%);animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.thr{position:absolute;left:calc(14px + env(safe-area-inset-left));top:34%;width:8px;height:36%;border-radius:4px;border:1px solid var(--line);overflow:hidden;display:flex;align-items:flex-end}
+.thr i{width:100%;height:62%;background:linear-gradient(var(--pink),var(--sun2))}
+.stick{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));width:118px;height:118px;border-radius:50%;border:1.5px solid rgba(34,227,255,.6);box-shadow:0 0 10px rgba(34,227,255,.35),inset 0 0 18px rgba(34,227,255,.15)}
+.stick:before,.stick:after{content:'';position:absolute;left:50%;top:12%;bottom:12%;width:1px;background:rgba(34,227,255,.35)}
+.stick:after{top:50%;bottom:auto;left:12%;right:12%;width:auto;height:1px}
+.stick b{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;background:radial-gradient(#fff,#ffc6f2 60%,#ff2bd6);box-shadow:0 0 14px var(--pink)}
+.sl{left:calc(36px + env(safe-area-inset-left))}.sr{right:calc(36px + env(safe-area-inset-right))}
+.bar{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:6px}
+.bar button{width:44px;height:40px;border-radius:11px;border:1px solid rgba(255,255,255,.25);background:rgba(16,6,40,.6);display:grid;place-items:center;font:700 9px Orbitron;letter-spacing:.5px}
+.bar button.on{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+.bar button.hot{border-color:var(--pink);color:var(--pink);box-shadow:0 0 10px var(--pink)}
+.bar svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pitch{position:absolute;left:50%;top:50%;width:180px;height:120px;transform:translate(-50%,-50%);pointer-events:none}
+.board{position:absolute;right:20%;top:38%;padding:6px 12px 7px;border-radius:6px;background:#ffe14d;color:#1a1a1a;transform:perspective(400px) rotateY(-24deg);box-shadow:0 0 0 4px #1d4fa8,0 10px 20px rgba(0,0,0,.5)}
+.board b{display:block;font:900 15px/1 Orbitron;color:#1d4fa8}.board small{font:700 10px 'Saira Condensed';letter-spacing:1px}
+.toast{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);padding:4px 12px;border-radius:12px;font:700 11px Orbitron;letter-spacing:1px}
+/* ---------- BRIDGE */
+.jam{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));padding:6px 10px;border-radius:10px;display:grid;grid-template-columns:repeat(3,auto);gap:0 14px}
+.jam b{font:800 22px/1 Orbitron}.jam small{font:600 8px Orbitron;letter-spacing:1.5px;opacity:.75}
+.jam em{grid-column:1/4;font:700 12px 'Saira Condensed';font-style:normal;color:#ffd36b;margin-top:3px}
+.sign{position:absolute;left:12%;top:36%;width:84px;height:84px;transform:rotate(45deg);background:#ff8a1a;border:4px solid #111;box-shadow:0 0 0 3px #ff8a1a;display:grid;place-items:center}
+.sign span{transform:rotate(-45deg);font:900 11px/1.05 Orbitron;color:#111;text-align:center}
+.note{position:fixed;left:50%;bottom:calc(4px + env(safe-area-inset-bottom));transform:translateX(-50%);font:600 10px Orbitron;letter-spacing:1px;opacity:.55;z-index:9;white-space:nowrap}
+#turn{display:none}@media (orientation:portrait){#turn{display:grid;position:fixed;inset:0;z-index:20;place-items:center;background:var(--night);font:700 16px Orbitron;text-align:center}}
+</style>
+</head>
+<body>
+<div class="sky"></div><div class="sun"></div>
+<svg class="isle" viewBox="0 0 800 46" preserveAspectRatio="none"><path d="M0 46 L0 34 Q80 26 150 32 T300 28 L330 30 L340 8 L346 8 L352 30 Q420 24 520 31 T700 27 Q760 30 800 33 L800 46Z" fill="#12052b"/><rect x="338" y="2" width="10" height="7" fill="#ffd36b"/><path d="M343 4 L420 -2 L420 10Z" fill="rgba(255,211,107,.35)"/></svg>
+<div class="grid"></div>
+
+<div id="tabs"><button class="on" data-v="menu">MENU</button><button data-v="fly">FLYING</button><button data-v="jam">BRIDGE</button></div>
+
+<!-- MENU -->
+<section class="view on" id="v-menu">
+  <div class="menu glass">
+    <div class="head"><svg class="logo" viewBox="-4 0 108 104"><defs><linearGradient id="ch" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="90"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#b9f4ff"/><stop offset=".52" stop-color="#ff7ad9"/><stop offset="1" stop-color="#ffd36b"/></linearGradient></defs>
+<g id="stars" fill="#ffd36b"></g>
+<g fill="none" stroke="url(#ch)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="20" r="7"/><path d="M50 27 V84"/><path d="M33 36 H67"/><path d="M23 60 Q25 84 50 86 Q75 84 77 60"/><path d="M15 66 L23 56 L31 64 M69 64 L77 56 L85 66"/></g></svg>
+<div><div class="chrome">WE DON'T NEED RHODES</div><span class="tag">OCEAN STATE · FLIGHT</span></div></div>
+    <div class="row" id="vehs"></div>
+    <button class="fly">FLY</button>
+    <div class="row" id="spawns"></div>
+    <div class="icons"><button class="ib" title="Crew">👥</button><button class="ib" title="Sound">♪</button><button class="ib" title="Settings">⚙︎</button><button class="ib" title="Help">?</button></div>
+
+  </div>
+</section>
+
+<!-- FLYING -->
+<section class="view" id="v-fly">
+  <svg class="pitch" viewBox="0 0 180 120"><g stroke="#22e3ff" stroke-width="1.5" fill="none" opacity=".8"><path d="M20 60 H70 M110 60 H160"/><path d="M80 60 L90 66 L100 60"/><path d="M45 35 H70 M110 35 H135 M45 85 H70 M110 85 H135" stroke-dasharray="4 3"/></g></svg>
+  <div class="hud glass"><div><b class="neon">104</b><small>KT</small></div><div><b class="neon">1260</b><small>FT</small></div><div><b class="pink">+500</b><small>V/S</small></div><div><b class="neon">345</b><small>HDG</small></div></div>
+  <div class="lm pink">★ STATE HOUSE</div>
+  <div class="toast glass pink">♪ NARRAGANSETT AFTERBURNER</div>
+  <div class="radar"><i></i></div>
+  <div class="thr"><i></i></div>
+  <div class="stick sl"><b></b></div><div class="stick sr"><b style="transform:translate(10px,-8px)"></b></div>
+  <div class="bar">
+    <button class="hot"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
+    <button class="on"><svg viewBox="0 0 24 24"><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/><path d="M7 14V7h10v7"/></svg></button>
+    <button><svg viewBox="0 0 24 24"><path d="M3 12h13l5 4M3 12l4-5"/></svg></button>
+    <button><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></button>
+    <button><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button class="on">♪</button><button>☰</button>
+  </div>
+</section>
+
+<!-- BRIDGE -->
+<section class="view" id="v-jam">
+  <div class="sign"><span>WICKED<br>TRAFFIC<br>AHEAD</span></div>
+  <div class="jam glass"><b class="neon">47</b><b class="neon">12</b><b class="pink">NEVER</b><small>MIN STUCK</small><small>FT MOVED</small><small>ETA</small><em>Left lane closed. Middle lane also kind of closed.</em></div>
+  <div class="stick sr"><b></b></div>
+  <div class="bar"><button class="hot" style="width:64px">HONK</button><button>☕</button><button class="on">♪</button><button>☰</button></div>
+</section>
+
+<div class="note">PREVIEW · NOT PLAYABLE</div>
+<div id="turn">Turn your phone sideways ⟳</div>
+<script>
+const V=[['prop','PROP','M2 12h20M12 12V6M8 6h8M9 16h6M12 12v4'],['jet','JET','M2 13l9-1 6-7h2l-3 7 6 1-6 1 3 6h-2l-6-6-9-1z'],['heli','HELI','M3 5h18M12 5v3M6 11a6 4 0 0012 0 6 4 0 00-12 0M18 11h4M8 17h8'],['drone','DRONE','M4 4l16 16M20 4L4 20M2 4h4M18 4h4M2 20h4M18 20h4M10 10h4v4h-4z'],['sea','FLOAT','M2 11h20M12 11V6M5 17q7 3 14 0M7 14v3M17 14v3'],['stunt','STUNT','M3 12h18M12 7v10M6 7h12M6 17h12'],['jam','BRIDGE','M2 16h20M4 16q8-10 16 0M8 12v4M16 12v4M5 20h3M16 20h3']];
+document.getElementById('stars').innerHTML=Array.from({length:13},(_,i)=>{const a=-Math.PI/2+i*2*Math.PI/13,x=50+47*Math.cos(a),y=52+47*Math.sin(a);return `<path transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(3.4)" d="M0-1 .29-.4.95-.31.47.15.59.81 0 .5-.59.81-.47.15-.95-.31-.29-.4z"/>`}).join('');
+document.getElementById('vehs').innerHTML=V.map(([id,n,d],i)=>`<button class="tile${i==0?' on':''}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg><small>${n}</small></button>`).join('');
+document.getElementById('spawns').innerHTML=['Over the Bay','Providence','PVD','Quonset','Newport','Westerly','Block Is.','New Bedford'].map((n,i)=>`<button class="chip${i==1?' on':''}">${n}</button>`).join('');
+for(const g of ['vehs','spawns']){const el=document.getElementById(g);el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));};}
+document.getElementById('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));};
+for(const ev of ['gesturestart','dblclick','contextmenu'])document.addEventListener(ev,e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(!e.target.closest('.row'))e.preventDefault();},{passive:false});
+</script>
+</body>
+</html>
