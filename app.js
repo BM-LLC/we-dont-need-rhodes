@@ -1,23 +1,23 @@
 // RI Flight — main app: wires the bricks together.
 import * as THREE from 'three';
-import { makeGeo } from './bricks/geo.js';
-import { createTerrain } from './bricks/terrain.js';
-import { createWorld } from './bricks/world.js';
-import { VEHICLES, buildModel } from './bricks/aircraft.js';
-import { WingFlight, HoverFlight } from './bricks/flight.js';
-import { createControls } from './bricks/controls.js';
-import { unlockAudio, createEngine, setEngineVolume, honk as hornSound } from './bricks/audio.js';
-import { createMusic } from './bricks/music.js';
-import { createMultiplayer } from './bricks/multiplayer.js';
-import { createBuildings } from './bricks/buildings.js';
-import { createTrees } from './bricks/trees.js';
-import { createJam } from './bricks/jam.js';
-import { createCritter } from './bricks/critter.js';
-import { createRoadLabels } from './bricks/roadlabels.js';
-import { createFX } from './bricks/fx.js';
-import { createGoogle3D } from './bricks/google3d.js';
-import { openNetRoom, newCode } from './bricks/netroom.js';
-import { GOOGLE_3D_KEY } from './config.js';
+import { makeGeo } from './bricks/geo.js?v=12192355';
+import { createTerrain } from './bricks/terrain.js?v=12192355';
+import { createWorld, LANDMARKS } from './bricks/world.js?v=12192355';
+import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12192355';
+import { WingFlight, HoverFlight } from './bricks/flight.js?v=12192355';
+import { createControls } from './bricks/controls.js?v=12192355';
+import { unlockAudio, createEngine, setEngineVolume, honk as hornSound } from './bricks/audio.js?v=12192355';
+import { createMusic } from './bricks/music.js?v=12192355';
+import { createMultiplayer } from './bricks/multiplayer.js?v=12192355';
+import { createBuildings } from './bricks/buildings.js?v=12192355';
+import { createTrees } from './bricks/trees.js?v=12192355';
+import { createJam } from './bricks/jam.js?v=12192355';
+import { createCritter } from './bricks/critter.js?v=12192355';
+import { createRoadLabels } from './bricks/roadlabels.js?v=12192355';
+import { createFX } from './bricks/fx.js?v=12192355';
+import { createGoogle3D } from './bricks/google3d.js?v=12192355';
+import { openNetRoom, newCode } from './bricks/netroom.js?v=12192355';
+import { GOOGLE_3D_KEY } from './config.js?v=12192355';
 
 const $ = id => document.getElementById(id);
 window.__started = true;
@@ -73,8 +73,8 @@ const jam = createJam({ scene, geo, world, terrain }); window.__jam = jam; // te
 const crit = createCritter({ scene, terrain, blds }); window.__crit = crit;
 // main-road name tags (fade in when low) and town-line cards
 let labels = null, towns = null, townT = 0, townNow;
-getJSON('data/roadlabels.json').then(d => { labels = createRoadLabels({ scene, data: d, terrain, camera: cam }); window.__labels = labels; }).catch(() => {});
-getJSON('data/towns.json').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
+getJSON('data/roadlabels.json?v=12192355').then(d => { labels = createRoadLabels({ scene, data: d, terrain, camera: cam }); window.__labels = labels; }).catch(() => {});
+getJSON('data/towns.json?v=12192355').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
 function inPoly(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 function townAt(x, z) { if (!towns) return null; for (const t of towns) for (const r of t.r) { const [x0, x1, z0, z1] = r.b; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && inPoly(r.p, x, z)) return t; } return null; }
 const STATE = { RI: 'Rhode Island', MA: 'Massachusetts', CT: 'Connecticut' };
@@ -134,6 +134,7 @@ const ICON = { prop: 'M2 12h20M12 12V6M8 6h8M9 16h6M12 12v4', jet: 'M2 13l9-1 6-
 const tileOf = (k, n) => `<svg viewBox="0 0 24 24"><path d="${ICON[k] || ICON.prop}"/></svg><small>${n.toUpperCase()}</small>`;
 chips($('pickV'), [...Object.entries(VEHICLES).map(([k, v]) => [k, tileOf(k, v.name === 'Seaplane' ? 'Float' : v.name)]), ['jam', tileOf('jam', 'Bridge')]], 'v', null, 'tile');
 $('moreBtn').onclick = () => { $('more').hidden = !$('more').hidden; $('moreBtn').classList.toggle('on', !$('more').hidden); };
+LANDMARKS.forEach(([n, la, lo], i) => SPAWNS.push({ id: 'lm' + i, label: '★ ' + n, lm: [la, lo] })); // every landmark is a starting point
 chips($('pickS'), SPAWNS.map(s => [s.id, s.label]), 's');
 chips($('pickSens'), [['soft', 'Soft'], ['normal', 'Normal'], ['sharp', 'Sharp']], 'sens', () => { ctl.st.sens = pick.sens; store.sens = pick.sens; save(); });
 $('optInvert').checked = !!store.invert; $('optAssist').checked = store.assist !== false;
@@ -156,7 +157,8 @@ $('gkey').value = gkey; $('gkey').placeholder = siteKey ? 'Built-in key' : 'Map 
 if (store.g3dv !== 2) { store.g3d = true; store.g3dv = 2; try { save(); } catch (e) {} } // Google 3D is the main look now (one-time reset)
 $('optG3d').checked = (siteKey || gkey) ? store.g3d !== false : false;
 if (!gkey) gkey = siteKey;
-let g3d = null, g3dOn = false, g3dShown = false;
+let g3d = null, g3dOn = false, g3dShown = false, gOff = 0, gT = 0;
+const gTerrain = { height: (x, z) => terrain.height(x, z) + gOff, water: (x, z) => terrain.water(x, z) }; // physics ground on Google's surface
 function setGoogle(on) {
   g3dOn = on && !!g3d && !g3d.failed;
   mapRoot.visible = !(g3dOn && g3dShown); if (g3d) g3d.visible = g3dOn; // keep our map up until Google's tiles have had a moment to arrive
@@ -225,6 +227,11 @@ $('mpJoin').onclick = () => (net && net.host ? leaveNet() : goNet(false));
 let veh = null, phys = null, model = null, engine = null, running = false;
 function spawnFor(id, p) {
   const s = SPAWNS.find(q => q.id === id) || SPAWNS[0];
+  if (s.lm) { // start in the air a little south of the landmark, facing it
+    const c = geo.toWorld(s.lm[0], s.lm[1]), wing = p.kind === 'wing', back = wing ? 1400 : p.sound === 'drone' ? 120 : 400;
+    const x = c.x, z = c.z + back, gh = Math.max(terrain.height(x, z), terrain.height(c.x, c.z), 0);
+    return { x, z, y: gh + (wing ? 260 : p.sound === 'drone' ? 40 : 90), hdg: 0, ground: false, speed: wing ? p.vref * 1.7 : 0 };
+  }
   if (s.air) {
     const c = geo.toWorld(s.air[0], s.air[1]), gh = terrain.height(c.x, c.z);
     const alt = p.kind === 'wing' ? (id === 'city' ? 380 : 460) : (p.sound === 'drone' ? 45 : 150);
@@ -236,7 +243,7 @@ let jamOn = false, hintT = 0;
 // stick labels show for a few seconds at the start, then fade away
 function showHints() { for (const id of ['hl', 'hr']) { $(id).style.transition = 'none'; $(id).style.opacity = 1; } clearTimeout(hintT); hintT = setTimeout(() => { for (const id of ['hl', 'hr']) { $(id).style.transition = 'opacity 1s'; $(id).style.opacity = 0; } }, 5000); }
 function start(at) {
-  townNow = undefined; crit.stop(); delete document.body.dataset.crit;
+  townNow = undefined; gOff = 0; gT = 1; crit.stop(); delete document.body.dataset.crit;
   if (pick.v === 'jam') {
     if (model) { scene.remove(model.group); model = null; } if (engine) engine.set(0, 0, 0);
     jamOn = true; jam.start(); mood(true); fx.rearm(); ctl.st.mode = 'car'; document.body.dataset.kind = 'car'; phys = null;
@@ -348,7 +355,9 @@ function frame() {
     townTick(dt, crit.pos); if (labels) labels.update(dt, crit.pos, agl);
   } else if (running && phys) {
     const c = ctl.read(dt); acc += dt;
-    while (acc >= STEP) { phys.step(STEP, c, terrain); acc -= STEP; }
+    if (g3dOn && g3d.groundAt && (gT += dt) > 0.2) { gT = 0; const P = phys.pos, y = g3d.groundAt(P.x, P.z); if (y !== null) { const d = y - terrain.height(P.x, P.z); if (Math.abs(d) < 80) gOff += (d - gOff) * 0.6; } }
+    if (!g3dOn) gOff = 0;
+    while (acc >= STEP) { phys.step(STEP, c, gOff ? gTerrain : terrain); acc -= STEP; }
     model.group.position.copy(phys.pos); model.group.quaternion.copy(phys.quat);
     for (const w of model.gear) w.visible = phys.gearDown !== false;
     const spinRate = veh.kind === 'wing' ? 20 + phys.throttle * 120 : 40;

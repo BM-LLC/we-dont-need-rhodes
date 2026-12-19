@@ -64,8 +64,11 @@ export async function createGoogle3D({ scene, renderer, camera, geo, key, onAttr
   tiles.addEventListener('load-root-tileset', () => { ready = true; onReady && onReady(); });
 
   let at = 0, last = '';
+  const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3(); ray.firstHitOnly = true; ray.far = 8000;
   return {
     tiles,
+    // height of Google's visible surface at (x, z), or null if nothing is loaded there yet
+    groundAt(x, z) { if (failed || !holder.visible || !anchor) return null; from.set(x, 4000, z); ray.set(from, down); const h = ray.intersectObject(tiles.group, true); return h.length ? h[0].point.y : null; },
     get failed() { return failed; },
     set visible(v) { holder.visible = v; },
     update(dt, focus) {

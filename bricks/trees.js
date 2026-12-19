@@ -1,6 +1,6 @@
 // Brick: trees — instanced trees around you, placed where the satellite image shows woods.
 import * as THREE from 'three';
-import { loadPixels } from './img.js';
+import { loadPixels } from './img.js?v=12192355';
 export async function createTrees({ scene, terrain, geo, url, max = 14000 }) {
   let mask;
   try {
