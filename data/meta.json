@@ -1,0 +1,23 @@
+{
+ "z": 11,
+ "west": -71.92,
+ "east": -70.82,
+ "south": 41.12,
+ "north": 42.03,
+ "originPx": [
+  157402,
+  194565
+ ],
+ "fullSize": [
+  1602,
+  1772
+ ],
+ "gridSize": [
+  801,
+  886
+ ],
+ "gridStep": 2,
+ "mpp": 57.181601580980804,
+ "latc": 41.575,
+ "source": "Elevation: Mapzen Terrarium tiles on AWS Open Data (USGS NED, NOAA bathymetry and others)"
+}
