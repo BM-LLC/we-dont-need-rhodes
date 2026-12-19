@@ -35,7 +35,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const scene = new THREE.Scene(), sky = new THREE.Color(0xa9c9e4);
 scene.fog = new THREE.Fog(sky, 7000, 45000);
 const cam = new THREE.PerspectiveCamera(62, 1, 0.1, 90000);
-scene.add(new THREE.HemisphereLight(0xdfefff, 0x55663f, 1.6));
+const hemi = new THREE.HemisphereLight(0xdfefff, 0x55663f, 1.6); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff3dd, 2.2); sun.position.set(-0.5, 1, 0.4); scene.add(sun);
 { const g = new THREE.SphereGeometry(80000, 32, 16), col = [], p = g.attributes.position, top = new THREE.Color(0x3f7cc4), c = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const t = Math.max(0, p.getY(i) / 80000); c.copy(sky).lerp(top, Math.pow(t, 0.5)); col.push(c.r, c.g, c.b); }
@@ -63,7 +63,21 @@ mapRoot.add(await terrain.build());
 world.populate();
 const blds = createBuildings({ scene: mapRoot, terrain });
 const trees = await createTrees({ scene: mapRoot, terrain, geo, url: 'data/trees.png' });
-const jam = createJam({ scene, geo, world });
+const jam = createJam({ scene, geo, world, terrain });
+// golden-hour light for the bridge mode, normal daylight everywhere else
+function mood(dusk) {
+  const d = scene.userData.dome, col = d && d.geometry.attributes.color;
+  if (col && !d.userData.day) { // keep the day sky, and make a sunset one: orange low, violet-blue high
+    d.userData.day = col.array.slice(); const P = d.geometry.attributes.position, c = new THREE.Color(), lo = new THREE.Color(0xffa66b), mid = new THREE.Color(0xe98f8a), hi = new THREE.Color(0x3d4f8f);
+    d.userData.dusk = new Float32Array(col.array.length);
+    for (let i = 0; i < P.count; i++) { const t = Math.max(0, P.getY(i) / 80000); if (t < 0.12) c.copy(lo).lerp(mid, t / 0.12); else c.copy(mid).lerp(hi, Math.min(1, (t - 0.12) / 0.5)); d.userData.dusk.set([c.r, c.g, c.b], i * 3); }
+  }
+  if (col) { col.array.set(dusk ? d.userData.dusk : d.userData.day); col.needsUpdate = true; }
+  if (dusk) { sun.color.set(0xffb67a); sun.intensity = 1.9; sun.position.set(-1, 0.32, 0.25); hemi.color.set(0xffd9b8); hemi.groundColor.set(0x4a3a40); hemi.intensity = 1.2;
+    scene.fog.color.set(0xe8b48c); scene.fog.near = 900; scene.fog.far = 9000; }
+  else { sun.color.set(0xfff3dd); sun.intensity = 2.2; sun.position.set(-0.5, 1, 0.4); hemi.color.set(0xdfefff); hemi.groundColor.set(0x55663f); hemi.intensity = 1.6;
+    scene.fog.color.set(0xa9c9e4); scene.fog.near = 7000; scene.fog.far = 45000; }
+}
 const miniImg = new Image(); miniImg.src = URL.createObjectURL(await (await fetch('data/mini.jpg')).blob());
 
 // ---------- start menu
@@ -164,10 +178,10 @@ function honkSound() { try { const a = window.__ac || (window.__ac = new (window
 function start() {
   if (pick.v === 'jam') {
     if (model) { scene.remove(model.group); model = null; } if (engine) engine.set(0, 0, 0);
-    jamOn = true; jam.start(); fx.rearm(); ctl.st.mode = 'car'; document.body.dataset.kind = 'car'; phys = null;
+    jamOn = true; jam.start(); mood(true); fx.rearm(); ctl.st.mode = 'car'; document.body.dataset.kind = 'car'; phys = null;
     $('hl').textContent = ''; $('hr').textContent = 'Gas · Lane'; camInit = true; $('crash').hidden = true; running = true; return;
   }
-  jamOn = false; jam.stop();
+  jamOn = false; jam.stop(); mood(false);
   const p = VEHICLES[pick.v];
   if (model) scene.remove(model.group);
   model = buildModel(pick.v); scene.add(model.group);
@@ -196,7 +210,7 @@ $('fly').onclick = () => {
 };
 $('again').onclick = () => start();
 $('toMenu').onclick = () => openMenu();
-function openMenu() { setGoogle(false); running = false; jamOn = false; jam.stop(); if (engine) engine.set(0, 0, 0); mp.idle(); $('crash').hidden = true; $('menu').hidden = false; }
+function openMenu() { setGoogle(false); running = false; jamOn = false; jam.stop(); mood(false); if (engine) engine.set(0, 0, 0); mp.idle(); $('crash').hidden = true; $('menu').hidden = false; }
 
 // ---------- camera
 let camInit = true; const tv = new THREE.Vector3(), lk = new THREE.Vector3(), fw = new THREE.Vector3(), cq = new THREE.Quaternion();
@@ -256,7 +270,7 @@ function frame() {
     const h = car.rotation.y; tv.set(car.position.x + Math.sin(-h) * -11, car.position.y + 4.2, car.position.z - Math.cos(-h) * -11);
     if (camInit) { cam.position.copy(tv); camInit = false; } else cam.position.lerp(tv, 1 - Math.exp(-dt * 4));
     lk.copy(car.position); lk.y += 1.2; cam.lookAt(lk);
-    if (g3dOn) g3d.update(dt, car.position); else { blds.update(dt, car.position, 5); trees.update(car.position, 5); }
+    if (g3dOn) g3d.update(dt, car.position); else { blds.update(dt, car.position, 5); trees.update(car.position, 1e4); }
     fx.watch(dt, true, true);
   } else if (running && phys) {
     const c = ctl.read(dt); acc += dt;

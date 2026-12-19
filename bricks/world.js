@@ -63,6 +63,7 @@ const ACCENT = {
 };
 
 export function createWorld({ geo, terrain, scene, data, buildings }) {
+  let roadMesh = null; // the statewide highway ribbon (the bridge mode hides it under its own detailed deck)
   const FT = 0.3048;
   // ---- runways and airports (flatten before the terrain mesh is built)
   const runways = data.runways.map(r => {
@@ -174,7 +175,7 @@ export function createWorld({ geo, terrain, scene, data, buildings }) {
       }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-    const m = new THREE.Mesh(g, M.road); m.material.side = THREE.DoubleSide; scene.add(m);
+    const m = new THREE.Mesh(g, M.road); m.material.side = THREE.DoubleSide; scene.add(m); roadMesh = m;
     for (const [x, z, ang, h] of towers) {
       const t = new THREE.Group();
       for (const s of [-1, 1]) t.add(box(3.5, h, 3.5, M.steel, s * 12, 0, 0));
@@ -229,5 +230,5 @@ export function createWorld({ geo, terrain, scene, data, buildings }) {
     const k = r.ends.indexOf(end) === 1 ? -1 : 1, hdg = (r.hdg + (k < 0 ? 180 : 0)) % 360, back = r.hl - 40;
     return { x: r.cx - r.dx * back * k, z: r.cz - r.dz * back * k, y: r.elev, hdg, ground: true };
   }
-  return { populate, nearestAirport, nearestLandmark, runwaySpawn, roadY, airports, landmarks, updateLabels() {} };
+  return { populate, nearestAirport, nearestLandmark, runwaySpawn, roadY, airports, landmarks, updateLabels() {}, get roads() { return roadMesh; } };
 }
