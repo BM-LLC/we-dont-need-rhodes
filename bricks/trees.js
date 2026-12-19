@@ -1,12 +1,10 @@
 // Brick: trees — instanced trees around you, placed where the satellite image shows woods.
 import * as THREE from 'three';
+import { loadPixels } from './img.js';
 export async function createTrees({ scene, terrain, geo, url, max = 14000 }) {
   let mask;
   try {
-    const blob = await (await fetch(url)).blob();
-    const img = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); mask = g.getImageData(0, 0, img.width, img.height);
+    mask = await loadPixels(url);
   } catch (e) { return { update() {} }; }
   const crown = new THREE.ConeGeometry(4.2, 11, 7); crown.translate(0, 9.5, 0);
   const ball = new THREE.IcosahedronGeometry(5, 0); ball.translate(0, 8, 0);

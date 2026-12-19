@@ -15,7 +15,10 @@ import { createFX } from './bricks/fx.js';
 import { createGoogle3D } from './bricks/google3d.js';
 
 const $ = id => document.getElementById(id);
-addEventListener('error', e => { const m = $('loadmsg'); if (m) m.textContent = 'Error: ' + e.message; });
+window.__started = true;
+const showErr = t => { const m = $('loadmsg'); if (m && !$('loading').hidden) m.textContent = 'Error: ' + t; };
+addEventListener('error', e => showErr(e.message));
+addEventListener('unhandledrejection', e => showErr((e.reason && e.reason.message) || String(e.reason)));
 const say = t => { $('loadmsg').textContent = t; };
 let store = {}; try { store = JSON.parse(localStorage.getItem('riflight') || '{}'); } catch (e) {}
 const save = () => { try { localStorage.setItem('riflight', JSON.stringify(store)); } catch (e) {} };

@@ -154,6 +154,11 @@ body.noturn #turn{display:none!important}
 
 <div class="over" id="turn"><div style="text-align:center"><div style="font-size:54px">⟳</div>Turn your phone sideways<div class="row" style="justify-content:center"><button class="chip" id="turnOk">Play anyway</button></div></div></div>
 
+<script>
+// If the game code can't start at all (very old browser, blocked download), say so instead of "Loading…" forever.
+setTimeout(function () { if (!window.__started) { var m = document.getElementById('loadmsg'); if (m) m.textContent = "Couldn't start the game. Update iOS / Safari, then reload."; } }, 15000);
+</script>
+<script async src="vendor/es-module-shims.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","3d-tiles-renderer/three":"./vendor/3d-tiles-renderer/index.three.js","3d-tiles-renderer/three/plugins":"./vendor/3d-tiles-renderer/index.three-plugins.js","3d-tiles-renderer/core":"./vendor/3d-tiles-renderer/index.core.js","3d-tiles-renderer/core/plugins":"./vendor/3d-tiles-renderer/index.core-plugins.js"}}</script>
 <script type="module" src="app.js"></script>
 </body>
