@@ -21,11 +21,12 @@ export async function createGoogle3D({ scene, renderer, camera, geo, key, onAttr
   const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
   tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco }));
   tiles.registerPlugin(new UnloadTilesPlugin());
-  // Keep loads modest (free monthly usage): coarser detail, small cache, few downloads at once.
-  tiles.errorTarget = 24;
-  tiles.lruCache.minSize = 300; tiles.lruCache.maxSize = 900;
-  tiles.downloadQueue.maxJobsPerOrigin = 6;
-  tiles.lruCache.maxBytesSize = 0.25 * 2 ** 30;
+  // Sharp tiles near you, softer far away. Phones get a little less detail and memory than laptops.
+  const phone = matchMedia('(pointer: coarse)').matches;
+  tiles.errorTarget = phone ? 12 : 8;
+  tiles.lruCache.minSize = 600; tiles.lruCache.maxSize = phone ? 1600 : 2600;
+  tiles.downloadQueue.maxJobsPerOrigin = 8;
+  tiles.lruCache.maxBytesSize = (phone ? 0.35 : 0.6) * 2 ** 30;
 
   // holder turns the tiles' local frame (X west, Z north) into ours (X east, Z south)
   const holder = new THREE.Group(); holder.rotation.y = Math.PI; holder.add(tiles.group); scene.add(holder);

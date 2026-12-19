@@ -73,7 +73,7 @@ const jam = createJam({ scene, geo, world, terrain }); window.__jam = jam; // te
 const crit = createCritter({ scene, terrain, blds }); window.__crit = crit;
 // main-road name tags (fade in when low) and town-line cards
 let labels = null, towns = null, townT = 0, townNow;
-getJSON('data/roadlabels.json').then(d => { labels = createRoadLabels({ scene, data: d, terrain }); window.__labels = labels; }).catch(() => {});
+getJSON('data/roadlabels.json').then(d => { labels = createRoadLabels({ scene, data: d, terrain, camera: cam }); window.__labels = labels; }).catch(() => {});
 getJSON('data/towns.json').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
 function inPoly(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 function townAt(x, z) { if (!towns) return null; for (const t of towns) for (const r of t.r) { const [x0, x1, z0, z1] = r.b; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && inPoly(r.p, x, z)) return t; } return null; }
@@ -153,12 +153,13 @@ const GKEY = 'rhodes-gkey';
 let gkey = ''; try { gkey = localStorage.getItem(GKEY) || ''; } catch (e) {}
 const siteKey = (GOOGLE_3D_KEY || '').trim();
 $('gkey').value = gkey; $('gkey').placeholder = siteKey ? 'Built-in key' : 'Map Tiles key';
+if (store.g3dv !== 2) { store.g3d = true; store.g3dv = 2; try { save(); } catch (e) {} } // Google 3D is the main look now (one-time reset)
 $('optG3d').checked = (siteKey || gkey) ? store.g3d !== false : false;
 if (!gkey) gkey = siteKey;
-let g3d = null, g3dOn = false;
+let g3d = null, g3dOn = false, g3dShown = false;
 function setGoogle(on) {
   g3dOn = on && !!g3d && !g3d.failed;
-  mapRoot.visible = !g3dOn; if (g3d) g3d.visible = g3dOn;
+  mapRoot.visible = !(g3dOn && g3dShown); if (g3d) g3d.visible = g3dOn; // keep our map up until Google's tiles have had a moment to arrive
   $('gattr').hidden = !g3dOn;
 }
 async function startGoogle() {
@@ -168,6 +169,7 @@ async function startGoogle() {
   try {
     const me = await createGoogle3D({ scene, renderer, camera: cam, geo, key: gkey,
       onAttrib: t => { $('gattrTxt').textContent = t.replace(/^\s*Google\s*[;,·]?\s*/i, ''); },
+      onReady: () => setTimeout(() => { g3dShown = true; if (g3dOn) setGoogle(true); }, 2500),
       onError: t => { setGoogle(false); gNote('Google 3D off: ' + t, 15000); } });
     me.key = gkey; g3d = me; setGoogle(true);
   } catch (e) { setGoogle(false); gNote('Google 3D did not load, using the free map'); }
