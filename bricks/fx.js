@@ -56,11 +56,11 @@ export function createFX({ scene }) {
   }
   return {
     explode,
-    // calm, steady flying for a while -> maybe a scare (about one flight in three, once)
+    // the scare now only plays on a crash (app calls jumpScare); watch() just animates it
     watch(dt, steady, flying) {
       if (scareT >= 0) { scareT += dt; scare.style.transform = `scale(${1 + scareT * 0.6}) translate(${(Math.random() - 0.5) * 18}px,${(Math.random() - 0.5) * 18}px)`;
         if (scareT > 1.5) { scare.classList.remove('on'); scare.style.transform = ''; scareT = -1; } return; }
-      if (!armed || !flying) return;
+      return;
       calm = steady ? calm + dt : Math.max(0, calm - dt * 2);
       if (calm > when) { armed = false; jumpScare(); }
     },

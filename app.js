@@ -299,7 +299,6 @@ function frame() {
     if (camInit) { cam.position.copy(tv); camInit = false; } else cam.position.lerp(tv, 1 - Math.exp(-dt * 4));
     lk.copy(car.position); lk.y += 1.2; cam.lookAt(lk);
     if (g3dOn) g3d.update(dt, car.position); else { blds.update(dt, car.position, 5); trees.update(car.position, 1e4); }
-    fx.watch(dt, true, true);
   } else if (running && phys) {
     const c = ctl.read(dt); acc += dt;
     while (acc >= STEP) { phys.step(STEP, c, terrain); acc -= STEP; }
@@ -308,8 +307,7 @@ function frame() {
     const spinRate = veh.kind === 'wing' ? 20 + phys.throttle * 120 : 40;
     for (const [m, ax] of model.spin) m.rotation[ax] += spinRate * dt;
     if (!phys.crashed && blds.hit && blds.hit(phys.pos.x, phys.pos.y, phys.pos.z)) phys.crashed = 'Hit a building';
-    if (phys.crashed && !phys.boomed) { phys.boomed = true; fx.explode(phys.pos, pick.v === 'drone' ? 0.25 : pick.v === 'jet' ? 1.6 : 1); engine.set(0, 0, 0); setTimeout(() => { if (phys && phys.crashed) { $('crashMsg').textContent = phys.crashed; $('crash').hidden = false; } }, 1600); }
-    fx.watch(dt, !phys.crashed && !phys.onGround && Math.abs(phys.bank) < 0.35 && Math.abs(phys.vel.y) < 5, !phys.crashed);
+    if (phys.crashed && !phys.boomed) { phys.boomed = true; fx.explode(phys.pos, pick.v === 'drone' ? 0.25 : pick.v === 'jet' ? 1.6 : 1); engine.set(0, 0, 0); setTimeout(() => { if (phys && phys.crashed) fx.jumpScare(); }, 600); setTimeout(() => { if (phys && phys.crashed) { $('crashMsg').textContent = phys.crashed; $('crash').hidden = false; } }, 2300); } // crash: boom, then the scare
     if (!phys.crashed) engine.set(phys.throttle, phys.speed);
     updateCamera(dt);
     const agl = phys.pos.y - terrain.height(phys.pos.x, phys.pos.z);
@@ -321,7 +319,7 @@ function frame() {
     const t = performance.now() / 1000 * 0.03, c = geo.toWorld(41.62, -71.37);
     cam.position.set(c.x + Math.cos(t) * 26000, 7000, c.z + Math.sin(t) * 26000); cam.lookAt(c.x, 0, c.z);
   }
-  fx.update(dt);
+  fx.watch(dt, false, false); fx.update(dt); // watch() only animates a crash scare now
   mp.update(dt, cam, innerWidth, innerHeight);
   scene.userData.dome.position.copy(cam.position);
   sea.position.x = cam.position.x; sea.position.z = cam.position.z;
