@@ -1,12 +1,32 @@
 // Brick: jam — "Washington Bridge": an arcade joke. You're in westbound I-195 traffic on the
-// Washington Bridge over the Seekonk River (real route from the map data). It never ends.
-// Scenery follows the real layout: traffic squeezed onto one span, the north span torn down and
-// being rebuilt with cranes on barges, the old stone-arch bridge (now a linear park) to the south,
-// and the Crook Point railroad bascule bridge stuck open to the north.
+// Washington Bridge over the Seekonk River, and it never ends.
+// Layout checked against public sources (Dec 2026):
+//  - Both directions share the eastbound span (RIDOT bridge 020001): 6 lanes, 3 each way, 10/10/11 ft,
+//    a precast median barrier, 40 mph, trucks in the right lane only (RIDOT, Apr 2024).
+//    Weathering-steel plate girders (10 lines), 14 spans, 13 piers of 3 concrete columns; columns B and C
+//    stand on a stone-faced pier wall, column A on its own drilled shaft. Light poles on the south railing,
+//    a construction fence on the north railing (RIDOT inspection report, Apr 2025).
+//  - The old 1968 westbound span is gone (demolition finished Dec 2025). The new westbound span is at the
+//    foundation stage: temporary access trestle, 10 ft drilled-shaft casings, 4 in-water piers on 3 shafts
+//    each, deck barges with cranes; no steel yet (Coast Guard notice PN217-2025, RI Current Jun/Aug 2026,
+//    RIDOT fall 2026). Opening planned fall 2028.
+//  - South: the 1930 stone-arch bridge, now the George Redman Linear Park (bike lane, stamped-concrete
+//    path, granite spires, benches, overlooks). North: the Crook Point bascule bridge, stuck raised.
+//  - Road lines from Overture/OSM: westbound and eastbound lines, linear park, old westbound alignment.
 import * as THREE from 'three';
-const ROUTE = [[41.8173, -71.3780], [41.8182, -71.3802], [41.8189, -71.3830], [41.8190, -71.3871], [41.8188, -71.3926], [41.8179, -71.3975]];
-const LANES = [-3.7, 0, 3.7], CLOSED = 2; // offsets to the right of travel; right = north when heading west
+// median line of the shared span (average of the OSM westbound and eastbound lines), east -> west
+const ROUTE = [[41.81765, -71.3790], [41.81826, -71.3806], [41.81880, -71.3825], [41.81894, -71.3835], [41.81899, -71.3844],
+  [41.819045, -71.3871], [41.81910, -71.3898], [41.81906, -71.3915], [41.81892, -71.3926], [41.81880, -71.3933],
+  [41.81862, -71.3947], [41.81835, -71.3960], [41.81795, -71.3975]];
+// offsets are metres to the right of travel (right = north when heading west)
+const LANES = [2.1, 5.15, 8.35], EB_LANES = [-2.1, -5.15, -8.35], EDGE = 12.75; // 10, 10, 11 ft lanes; ~84 ft deck
+const PARK_N = -13.5, PARK_S = -25.5, PARK_C = -19.5; // linear park ~19 m south of the median (OSM)
+const NEW_C = 25, TRESTLE_C = 39;                     // new westbound span on the old alignment (~24 m north, OSM)
+const BRIDGE_E = -71.3831, BRIDGE_W = -71.38975, SPANS = 14; // bridge ends (OSM outline), 14 spans (RIDOT)
 const CROOK_POINT = [41.82376, -71.38500]; // Crook Point Bascule Bridge (Overture/OSM footprint centre)
+const WL = 0; // water level
+// Seekonk River outline around the bridge (Overture/OSM water polygon, simplified ~5 m), [lat, lon]
+const RIVER = [[41.82666,-71.37944],[41.82429,-71.38125],[41.8237,-71.38187],[41.82348,-71.38298],[41.82347,-71.38367],[41.82338,-71.38381],[41.82325,-71.38386],[41.82302,-71.38375],[41.82245,-71.38313],[41.82211,-71.3829],[41.8216,-71.38277],[41.82122,-71.38282],[41.82066,-71.38351],[41.82071,-71.38402],[41.82062,-71.3844],[41.82022,-71.385],[41.81985,-71.38516],[41.81935,-71.38525],[41.81911,-71.38576],[41.81876,-71.38588],[41.81843,-71.38573],[41.8183,-71.38491],[41.81832,-71.38557],[41.81806,-71.38577],[41.81809,-71.38603],[41.81789,-71.38616],[41.81773,-71.38614],[41.8177,-71.38649],[41.81748,-71.38645],[41.81615,-71.38733],[41.81583,-71.38806],[41.81576,-71.38863],[41.81583,-71.38873],[41.81564,-71.38966],[41.81549,-71.38974],[41.81545,-71.39099],[41.81546,-71.3911],[41.81568,-71.39117],[41.8158,-71.39132],[41.81579,-71.39176],[41.8156,-71.39183],[41.81506,-71.39153],[41.8147,-71.39149],[41.81436,-71.39155],[41.81412,-71.39141],[41.81351,-71.39141],[41.81316,-71.39158],[41.81247,-71.39219],[41.81227,-71.39225],[41.81208,-71.39213],[41.81204,-71.39217],[41.812,-71.396],[41.81746,-71.396],[41.81771,-71.39491],[41.81768,-71.39409],[41.81759,-71.39409],[41.81757,-71.3937],[41.81767,-71.39369],[41.81767,-71.39265],[41.81777,-71.39267],[41.81786,-71.39253],[41.81786,-71.39234],[41.81777,-71.39185],[41.81751,-71.39171],[41.81728,-71.39079],[41.81674,-71.39026],[41.8166,-71.38953],[41.81682,-71.38847],[41.81712,-71.38822],[41.81788,-71.38802],[41.81794,-71.38804],[41.81797,-71.38834],[41.81852,-71.38846],[41.81856,-71.38855],[41.81895,-71.38868],[41.81956,-71.38866],[41.81995,-71.38886],[41.82007,-71.38859],[41.82022,-71.38854],[41.82118,-71.38876],[41.82132,-71.3889],[41.82225,-71.38852],[41.82295,-71.38796],[41.82357,-71.38762],[41.82386,-71.38729],[41.82404,-71.38665],[41.82436,-71.38619],[41.82453,-71.38629],[41.82452,-71.38599],[41.8247,-71.38588],[41.82476,-71.38545],[41.8251,-71.38449],[41.82588,-71.3831],[41.82605,-71.38299],[41.8262,-71.38256],[41.82635,-71.38171],[41.82698,-71.38103],[41.827,-71.3787],[41.82661,-71.37931],[41.82666,-71.37944]];
 
 // ---- tiny geometry builder: many parts -> one mesh with vertex colours (keeps draw calls low on phones)
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color();
@@ -98,15 +118,19 @@ function signTex(w, h, bg, fg, lines, border) {
   lines.forEach(([t, size, y]) => { x.font = `bold ${size}px "Saira Condensed", Arial, sans-serif`; x.fillText(t, w / 2, y); });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-function roadTex() { // asphalt with lane lines across the deck (u = across, v = along)
-  const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d');
-  x.fillStyle = '#3b3d40'; x.fillRect(0, 0, 256, 512);
-  for (let i = 0; i < 2500; i++) { const g = 50 + Math.random() * 25 | 0; x.fillStyle = `rgb(${g},${g},${g + 2})`; x.fillRect(Math.random() * 256, Math.random() * 512, 2, 2); }
-  const u = off => (off + 7) / 14 * 256;
-  x.fillStyle = '#e9e9e2'; x.fillRect(u(-5.6) - 2, 0, 4, 512);             // left edge line
-  x.fillStyle = '#e8c33a'; x.fillRect(u(5.6) - 2, 0, 4, 512);              // edge of the closed lane
-  x.fillStyle = '#e9e9e2'; for (const o of [-1.85, 1.85]) for (let v = 0; v < 512; v += 128) x.fillRect(u(o) - 2, v, 4, 48); // dashed lanes
-  x.fillStyle = 'rgba(0,0,0,0.18)'; for (const o of [-3.7, 0, 3.7]) x.fillRect(u(o) - 14, 0, 28, 512); // tyre wear
+GEO.ring = new THREE.CylinderGeometry(0.5, 0.5, 1, 14, 1, true).toNonIndexed();
+GEO.pyr = new THREE.ConeGeometry(0.7, 1, 4).toNonIndexed();
+
+function roadTex() { // asphalt across the whole shared deck (u = across, v = along)
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512; const x = c.getContext('2d');
+  x.fillStyle = '#3b3d40'; x.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 5000; i++) { const g = 50 + Math.random() * 25 | 0; x.fillStyle = `rgb(${g},${g},${g + 2})`; x.fillRect(Math.random() * 512, Math.random() * 512, 2, 2); }
+  const u = off => (off + EDGE) / (2 * EDGE) * 512;
+  x.fillStyle = 'rgba(0,0,0,0.2)'; for (const o of [...LANES, ...EB_LANES]) x.fillRect(u(o) - 12, 0, 24, 512); // tyre wear
+  x.fillStyle = 'rgba(230,230,225,0.12)'; for (const o of [0.45, -0.45]) x.fillRect(u(o * 2) - 14, 0, 28, 512); // old line ghosts from the restripe
+  x.fillStyle = '#e2bd36'; for (const o of [0.85, -0.85]) x.fillRect(u(o) - 2, 0, 4, 512);           // yellow edge lines by the median
+  x.fillStyle = '#ecece6'; for (const o of [10.05, -10.05]) x.fillRect(u(o) - 2, 0, 4, 512);          // white edge lines
+  for (const o of [3.62, 6.68, -3.62, -6.68]) for (let v = 0; v < 512; v += 128) x.fillRect(u(o) - 2, v, 4, 40); // dashed lane lines
   const t = new THREE.CanvasTexture(c); t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
@@ -114,88 +138,180 @@ export function createJam({ scene, geo, world, terrain }) {
   const P = ROUTE.map(([la, lo]) => geo.toWorld(la, lo)), S = [0];
   for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].z - P[i - 1].z));
   const L = S[S.length - 1];
-  const ground = (x, z) => (terrain ? terrain.height(x, z) : 0);
-  const wet = (x, z) => (terrain && terrain.water ? terrain.water(x, z) : ground(x, z) < 1);
+  // the real river edge (the map's own water mask is too coarse here)
+  const RW = RIVER.map(([la, lo]) => geo.toWorld(la, lo));
+  const inRiver = (x, z) => { let c = false; for (let i = 0, j = RW.length - 1; i < RW.length; j = i++) { const a = RW[i], b = RW[j]; if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
+  const wet = (x, z) => inRiver(x, z);
+  const ground = (x, z) => { const g = terrain ? terrain.height(x, z) : 0; return inRiver(x, z) ? Math.min(g, WL - 2) : g; };
   function at(s, off) { // point on the route, s metres along, off metres to the right
     s = Math.max(0, Math.min(L - 0.01, s)); let i = 1; while (S[i] < s) i++;
     const t = (s - S[i - 1]) / (S[i] - S[i - 1]), a = P[i - 1], b = P[i], dx = (b.x - a.x) / (S[i] - S[i - 1]), dz = (b.z - a.z) / (S[i] - S[i - 1]);
     const x = a.x + (b.x - a.x) * t - dz * off, z = a.z + (b.z - a.z) * t + dx * off;
     return { x, z, y: world.roadY(x, z) + 0.05, h: Math.atan2(dx, -dz), dx, dz };
   }
-  // smoothed deck height along the route (the map's road heights are coarse)
+  const wetAt = (s, off) => { const q = at(s, off); return wet(q.x, q.z); };
+  const lonAt = s => { const q = at(s, 0); return geo.toLatLon(q.x, q.z).lon; };
+  let sA = 0, sB = L; // east and west bridge ends (s grows westward)
+  for (let s = 0; s < L; s += 1) if (lonAt(s) <= BRIDGE_E) { sA = s; break; }
+  for (let s = sA; s < L; s += 1) if (lonAt(s) <= BRIDGE_W) { sB = s; break; }
+  // deck height: smoothed map road heights, lifted into a gentle crest about 15 m over the river
+  // (41 ft navigation clearance under the girders)
   const DY = []; for (let s = 0; s <= L + 10; s += 10) DY.push(at(s, 0).y);
-  for (let k = 0; k < 4; k++) for (let i = 1; i < DY.length - 1; i++) DY[i] = (DY[i - 1] + DY[i] * 2 + DY[i + 1]) / 4;
+  const smooth = n => { for (let k = 0; k < n; k++) for (let i = 1; i < DY.length - 1; i++) DY[i] = (DY[i - 1] + DY[i] * 2 + DY[i + 1]) / 4; };
+  smooth(4);
+  { const a = Math.max(0, sA - 70), b = Math.min(L, sB + 70), ia = Math.round(a / 10), ib = Math.round(b / 10), y0 = DY[ia], y1 = DY[ib];
+    for (let i = ia; i <= ib; i++) { const t = (i - ia) / Math.max(1, ib - ia), base = y0 + (y1 - y0) * t, prof = base + (15.2 - (y0 + y1) / 2) * 4 * t * (1 - t); DY[i] = Math.max(DY[i], prof); } }
+  smooth(3);
   const deckY = s => { const f = Math.max(0, Math.min(DY.length - 1.001, s / 10)), i = Math.floor(f); return DY[i] + (DY[i + 1] - DY[i]) * (f - i); };
   const pt = (s, off) => { const q = at(s, off); q.y = deckY(s); return q; };
   const side = q => ({ x: -q.dz, z: q.dx }); // unit vector to the right of travel
+  const pitch = s => Math.atan((deckY(s + 2) - deckY(s - 2)) / 4); // positive when climbing
+  const onBridge = s => s > sA - 5 && s < sB + 5;
 
   const group = new THREE.Group(); group.visible = false; scene.add(group);
+  { const sh = new THREE.Shape(RW.map(p => new THREE.Vector2(p.x, -p.z))), g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); // flat river surface
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x467f9c })); m.position.y = WL + 0.05; group.add(m); }
+  const carved = []; // map vertices inside the river, pushed under the water surface while this mode runs
+  if (terrain && terrain.mesh) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of RW) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+    terrain.mesh.traverse(o => { if (!o.isMesh) return; const a = o.geometry.attributes.position;
+      for (let i = 0; i < a.count; i++) { const x = a.getX(i), z = a.getZ(i); if (x < x0 || x > x1 || z < z0 || z > z1 || !inRiver(x, z)) continue; carved.push([a, i, a.getY(i)]); } }); }
+  const carve = on => { const set = new Set(); for (const [a, i, y] of carved) { a.setY(i, on ? Math.min(y, WL - 1.5) : y); set.add(a); } for (const a of set) a.needsUpdate = true; };
   const stat = new Builder(), glow = new Builder();
-  const CONC = 0xbab7ae, CONC2 = 0xa7a49b, STEEL = 0x5b6670, RUST = 0x7a4a32, ORANGE = 0xff6f12, WHITE = 0xf5f5f0, YEL = 0xf2c230, STONE = 0x9a8a72;
+  const CONC = 0xbab7ae, CONC2 = 0xa7a49b, FRESH = 0xd3cfc6, WEATHER = 0x6b4630, STEEL = 0x3b3f44, RUST = 0x7a4a32, ORANGE = 0xff6f12,
+    WHITE = 0xf5f5f0, YEL = 0xf2c230, STONE = 0x948670, STONE2 = 0x857762, GRANITE = 0xb3aca2, BLACK = 0x26282b, TIMBER = 0x6f5a40;
+  const seg = (s0, s1, off, y, sx, sy, c) => { const s = (s0 + s1) / 2, q = pt(s, off); stat.box(c, q.x, y ?? q.y, q.z, sx, sy, s1 - s0 + 0.05, -q.h, pitch(s)); return q; };
 
-  // ---- road deck with lane markings, parapets, light poles
+  // ---- shared deck: 3 lanes each way, median barrier, railings
   { const pos = [], uv = [], idx = []; let n = 0;
-    for (let s = 0; s <= L; s += 5) { const a = pt(s, -7), b = pt(s, 7); pos.push(a.x, a.y + 0.02, a.z, b.x, b.y + 0.02, b.z); uv.push(0, s / 40, 1, s / 40); if (n) idx.push(n * 2 - 2, n * 2 - 1, n * 2, n * 2 - 1, n * 2 + 1, n * 2); n++; }
+    for (let s = 0; s <= L; s += 5) { const a = pt(s, -EDGE), b = pt(s, EDGE); pos.push(a.x, a.y + 0.02, a.z, b.x, b.y + 0.02, b.z); uv.push(0, s / 40, 1, s / 40); if (n) idx.push(n * 2 - 2, n * 2 - 1, n * 2, n * 2 - 1, n * 2 + 1, n * 2); n++; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     group.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: roadTex(), side: THREE.DoubleSide }))); }
-  const pitch = s => Math.atan((deckY(s + 2) - deckY(s - 2)) / 4); // positive when climbing
-  for (let s = 0; s < L; s += 4) for (const off of [-7.3, 7.3]) { const q = pt(s + 2, off), px = pitch(s + 2); // jersey-profile parapets
-    stat.box(CONC, q.x, q.y + 0.25, q.z, 0.75, 0.5, 4.06, -q.h, px).box(CONC2, q.x, q.y + 0.75, q.z, 0.38, 0.55, 4.06, -q.h, px); }
-  for (let s = 0; s < L; s += 6.2) { const q = pt(s + 3.1, 5.9); // temporary concrete barrier along the closed lane
-    const px = pitch(s + 3.1); stat.box(CONC, q.x, q.y + 0.22, q.z, 0.62, 0.44, 6.05, -q.h, px).box(CONC, q.x, q.y + 0.65, q.z, 0.3, 0.45, 6.05, -q.h, px);
-    if ((s / 6.2 | 0) % 2 === 0) glow.box(0xffd23a, q.x, q.y + 0.85, q.z, 0.32, 0.12, 0.1, -q.h); }
-  for (let s = 18; s < L; s += 48) { const q = pt(s, -7.6), r = side(q), ry = Math.atan2(r.x, r.z); // light poles, arm over the road
-    stat.add(GEO.cyl, 0x8d949b, q.x, q.y + 6, q.z, 0.22, 12, 0.22);
-    stat.box(0x8d949b, q.x + r.x * 1.8, q.y + 11.9, q.z + r.z * 1.8, 0.14, 0.14, 3.6, ry);
-    glow.box(0xffe2a8, q.x + r.x * 3.4, q.y + 11.75, q.z + r.z * 3.4, 0.9, 0.12, 0.5, ry); }
+  for (let s = 0; s < L; s += 4) for (const off of [-EDGE, EDGE]) { const q = pt(s + 2, off), px = pitch(s + 2); // concrete bridge railings
+    stat.box(CONC, q.x, q.y + 0.25, q.z, 0.8, 0.5, 4.06, -q.h, px).box(CONC2, q.x, q.y + 0.78, q.z, 0.42, 0.56, 4.06, -q.h, px); }
+  for (let s = 0; s < L; s += 6.1) { const q = pt(s + 3.05, 0), px = pitch(s + 3.05); // precast median barrier, 20 ft pieces
+    stat.box(CONC, q.x, q.y + 0.18, q.z, 0.6, 0.36, 5.95, -q.h, px).box(CONC, q.x, q.y + 0.6, q.z, 0.26, 0.5, 5.95, -q.h, px);
+    if ((s / 6.1 | 0) % 2 === 0) for (const o of [-0.16, 0.16]) { const r = pt(s + 3.05, o); glow.box(0xffd23a, r.x, r.y + 0.6, r.z, 0.03, 0.1, 0.1, -q.h); } }
+  for (let s = 10; s < L; s += 33) { const q = pt(s, -EDGE), r = side(q), ry = Math.atan2(r.x, r.z); // light poles on the south railing, arms over the road
+    stat.add(GEO.cyl, 0x8d949b, q.x, q.y + 6.9, q.z, 0.24, 12, 0.24).box(0x8d949b, q.x + r.x * 1.9, q.y + 12.8, q.z + r.z * 1.9, 0.14, 0.14, 3.8, ry);
+    glow.box(0xffe2a8, q.x + r.x * 3.6, q.y + 12.65, q.z + r.z * 3.6, 0.9, 0.12, 0.5, ry); }
+  { const pos = [], idx = []; let n = 0; // temporary chain-link fence on the north railing (next to the work site)
+    const uv = [], cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d'); // chain-link pattern
+    cx.strokeStyle = '#b9bec2'; cx.lineWidth = 3; for (const k of [0, 32, 64]) { cx.beginPath(); cx.moveTo(k - 32, 0); cx.lineTo(k + 32, 64); cx.moveTo(k + 32, 0); cx.lineTo(k - 32, 64); cx.stroke(); }
+    const ft = new THREE.CanvasTexture(cv); ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.colorSpace = THREE.SRGBColorSpace;
+    for (let s = Math.max(0, sA - 40); s <= Math.min(L, sB + 40); s += 5) { const q = pt(s, EDGE); pos.push(q.x, q.y + 1.06, q.z, q.x, q.y + 2.9, q.z); uv.push(s / 0.25, 0, s / 0.25, 1.84 / 0.25); if (n) idx.push(n * 2 - 2, n * 2 - 1, n * 2, n * 2 - 1, n * 2 + 1, n * 2); n++; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    group.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: ft, transparent: true, alphaTest: 0.25, side: THREE.DoubleSide })));
+    for (let s = Math.max(0, sA - 40); s <= Math.min(L, sB + 40); s += 3) { const q = pt(s, EDGE); stat.add(GEO.cyl6, 0x9aa0a6, q.x, q.y + 1.98, q.z, 0.06, 1.85, 0.06); }
+    for (let s = Math.max(0, sA - 40); s < Math.min(L, sB + 40); s += 6) seg(s, s + 6, EDGE, pt(s + 3, EDGE).y + 2.9, 0.05, 0.05, 0x9aa0a6); }
 
-  // ---- bridge structure: steel girders and concrete piers wherever the deck is over the river
-  const overWater = s => { const q = at(s, 0); return wet(q.x, q.z) || deckY(s) - ground(q.x, q.z) > 5; };
-  for (let s = 0; s < L; s += 8) if (overWater(s)) {
-    for (const off of [-5.5, -1.8, 1.8, 5.5]) { const q = pt(s + 4, off); stat.box(STEEL, q.x, q.y - 1.0, q.z, 0.5, 1.6, 8.05, -q.h); }
-    const q = pt(s + 4, 0); stat.box(CONC2, q.x, q.y - 0.12, q.z, 15.2, 0.24, 8.05, -q.h);
-  }
-  for (let s = 20; s < L; s += 42) if (overWater(s)) {
-    const top = deckY(s) - 1.9, q0 = pt(s, 0), bot = Math.min(ground(q0.x, q0.z), 0) - 2;
-    stat.box(CONC, q0.x, top - 0.6, q0.z, 15.5, 1.2, 2.2, -q0.h);
-    for (const off of [-4.5, 4.5]) { const q = pt(s, off); stat.box(CONC2, q.x, (top + bot) / 2, q.z, 1.7, top - bot, 1.7, -q.h); }
+  // ---- shared span structure: deck slab, 10 weathering-steel plate girders, 13 piers
+  const pierS = []; for (let k = 1; k < SPANS; k++) pierS.push(sA + (sB - sA) * k / SPANS);
+  for (let s = sA; s < sB; s += 12) { const s1 = Math.min(sB, s + 12), m = (s + s1) / 2, y = deckY(m);
+    seg(s, s1, 0, y - 0.14, 2 * EDGE + 0.6, 0.26, CONC2);
+    for (let i = 0; i < 10; i++) { const off = -11.7 + i * 2.6;
+      seg(s, s1, off, y - 0.33, 0.42, 0.06, WEATHER); seg(s, s1, off, y - 1.15, 0.05, 1.6, WEATHER); seg(s, s1, off, y - 1.97, 0.5, 0.07, WEATHER); } }
+  const wallTop = WL + 4; // top of the stone-faced pier walls (from the water line up)
+  for (const s of pierS) {
+    const q0 = pt(s, 0), capTop = deckY(s) - 2.05, wetHere = wetAt(s, -6);
+    stat.box(CONC, q0.x, capTop - 0.65, q0.z, 2 * EDGE - 0.5, 1.3, 1.8, -q0.h);
+    for (const [off, onWall] of [[8.5, false], [-1.5, true], [-9.5, true]]) { const q = pt(s, off), g = ground(q.x, q.z);
+      const bot = wetHere ? (onWall ? wallTop : WL - 2) : Math.min(g, capTop - 2) - 1;
+      stat.add(GEO.cyl, CONC, q.x, (bot + capTop - 1.3) / 2, q.z, 1.45, capTop - 1.3 - bot, 1.45);
+      if (wetHere && !onWall) stat.add(GEO.cyl, CONC2, q.x, WL - 0.5, q.z, 2.1, 3, 2.1); } // column A on its own drilled shaft
+    if (wetHere) { // stone pier wall under columns B and C, carried on south under the old arch bridge
+      const c = pt(s, (PARK_S - 0.6 + 3) / 2), len = 3 - (PARK_S - 0.6);
+      stat.box(STONE, c.x, (WL - 3 + wallTop) / 2, c.z, len, wallTop - WL + 3, 3.0, -q0.h).box(0x4b4f42, c.x, WL + 0.35, c.z, len + 0.08, 0.7, 3.08, -q0.h);
+      for (const off of [3, PARK_S - 0.6]) { const e = pt(s, off); stat.add(GEO.cyl, STONE, e.x, (WL - 3 + wallTop) / 2, e.z, 3.0, wallTop - WL + 3, 3.0); }
+      for (let r = WL + 1.2; r < wallTop; r += 0.9) stat.box(STONE2, c.x, r, c.z, len + 0.04, 0.06, 3.04, -q0.h); // masonry courses
+    }
   }
 
-  // ---- north span: demolished, being rebuilt (pier stubs with rebar, precast girders, cranes on barges)
-  for (let s = 30; s < L; s += 42) if (overWater(s)) {
-    const k = (s / 42) | 0, q0 = pt(s, 24), bot = Math.min(ground(q0.x, q0.z), 0) - 2, done = k % 3 !== 1;
-    const top = done ? deckY(s) - 2.5 : deckY(s) - 8 - (k % 2) * 3;
-    for (const off of [19.5, 28.5]) { const q = pt(s, off); stat.box(CONC, q.x, (top + bot) / 2, q.z, 1.9, top - bot, 1.9, -q.h);
-      for (let r = 0; r < 4; r++) stat.box(RUST, q.x + (r % 2 - 0.5) * 1.1, top + 0.9, q.z + ((r >> 1) - 0.5) * 1.1, 0.07, 1.8, 0.07); }
-    if (done) stat.box(CONC, q0.x, top + 0.5, q0.z, 12, 1.0, 2.4, -q0.h);
-    if (done && k % 3 === 0) for (const off of [20, 23, 26, 29]) { const q = pt(s + 21, off); stat.box(0xcfccc2, q.x, top + 1.6, q.z, 1.0, 1.4, 41.5, -q.h); }
+  // ---- the 1930 stone-arch bridge to the south, now the George Redman Linear Park
+  const parkY = s => deckY(s) - 1.0;
+  const spanEnds = [sA, ...pierS, sB];
+  for (let j = 0; j < spanEnds.length - 1; j++) {
+    const s0 = spanEnds[j], s1 = spanEnds[j + 1], arch = wetAt(s0 + 2, PARK_C) && wetAt(s1 - 2, PARK_C) && j > 0 && j < spanEnds.length - 2, n = 12;
+    const crown = parkY((s0 + s1) / 2) - 1.7;
+    for (let i = 0; i < n; i++) {
+      const a = s0 + i * (s1 - s0) / n, b = a + (s1 - s0) / n, s = (a + b) / 2, top = parkY(s) - 0.45, u = (i + 0.5) / n * 2 - 1;
+      if (arch) { const soffit = wallTop + (crown - wallTop) * Math.sqrt(Math.max(0, 1 - u * u));
+        seg(a, b, PARK_C, soffit + 0.4, PARK_N - PARK_S, 0.8, STONE2);                                   // arch barrel
+        seg(a, b, PARK_S + 0.5, (soffit + top) / 2, 1.0, top - soffit, STONE);                          // south spandrel wall
+        seg(a, b, PARK_N - 0.5, (soffit + top) / 2, 1.0, top - soffit, STONE);                          // north spandrel wall
+        seg(a, b, PARK_S - 0.08, soffit + 0.45, 0.3, 0.9, 0xb3a58c);                                   // arch ring
+      } else { const q = pt(s, PARK_C), g = Math.max(WL, ground(q.x, q.z)); seg(a, b, PARK_C, top - 0.6, PARK_N - PARK_S, 1.2, STONE2);
+        if (g > top - 1.5) continue; }
+    }
+    if (j > 0) { const e = pt(s0, PARK_S - 0.35), top = parkY(s0); stat.box(STONE, e.x, (wallTop + top) / 2, e.z, 0.7, top - wallTop, 2.6, -e.h); } // pilaster
+    if (!arch && j > 0) { const q = pt(s0, PARK_C), g = ground(q.x, q.z); if (!wetAt(s0, PARK_C) && g < parkY(s0) - 1.5) stat.box(STONE, q.x, (g + parkY(s0)) / 2, q.z, PARK_N - PARK_S, parkY(s0) - g, 2.4, -q.h); }
   }
-  function crane(s, off, yawAdd, up) { // crawler crane with a lattice boom, sitting on a barge
-    const q = pt(s, off), base = 0.2, r = side(q), ang = -q.h + yawAdd, len = 52, bx = Math.sin(ang), bz = Math.cos(ang);
-    stat.box(0x50555b, q.x, base + 0.9, q.z, 12, 1.8, 26, -q.h);                              // barge
-    stat.box(0x2a2c2f, q.x, base + 2.3, q.z, 5.5, 1.0, 7, -q.h);                             // tracks
-    stat.box(YEL, q.x, base + 3.9, q.z, 4.2, 2.2, 5.5, ang);                                 // house
-    stat.box(GLASS, q.x + r.x * 1.6, base + 4.3, q.z + r.z * 1.6, 1.4, 1.2, 1.6, ang);
-    for (let i = 0; i < 26; i++) { const t = (i + 0.5) / 26, along = t * len * Math.cos(up), h = base + 5 + t * len * Math.sin(up);
-      for (const sd of [-0.9, 0.9]) stat.box(YEL, q.x + bx * along + Math.cos(ang) * sd, h, q.z + bz * along - Math.sin(ang) * sd, 0.2, 0.2, len / 26 + 0.1, ang, -up);
-      if (i % 2 === 0) stat.box(YEL, q.x + bx * along, h, q.z + bz * along, 1.8, 0.12, 0.12, ang); }
-    const tipA = len * Math.cos(up), tipH = base + 5 + len * Math.sin(up), tx = q.x + bx * tipA, tz = q.z + bz * tipA;
-    stat.box(0x222222, tx, tipH - 12, tz, 0.05, 24, 0.05); stat.box(0xffb000, tx, tipH - 24.5, tz, 0.9, 1.1, 0.9); // hook line and block
-    glow.box(0xff3b2e, tx, tipH + 0.6, tz, 0.4, 0.4, 0.4);                                     // red aviation light
-  }
-  { const spots = []; for (let s = 60; s < L - 60; s += 30) if (overWater(s)) spots.push(s);
-    if (spots.length) { crane(spots[Math.floor(spots.length * 0.3)], 46, 0.6, 0.95); crane(spots[Math.floor(spots.length * 0.75)], 52, -0.9, 1.08); } }
-  for (let s = 0; s < L; s += 3.2) { if (overWater(s)) continue; const q = pt(s, 12.5); stat.box(ORANGE, q.x, q.y + 0.6, q.z, 0.06, 1.2, 3.0, -q.h); } // orange fence on land
+  for (let s = sA; s < sB; s += 6) { const s1 = Math.min(sB, s + 6), y = parkY((s + s1) / 2); // park surface: path, bike lane, walkway
+    seg(s, s1, -15.9, y - 0.12, 4.6, 0.24, 0xc7b496); seg(s, s1, -19.88, y - 0.12, 3.35, 0.24, 0x44474c); seg(s, s1, -23.4, y - 0.12, 3.75, 0.24, 0xd3cab6);
+    for (const o of [-18.3, -21.45]) seg(s, s1, o, y + 0.005, 0.12, 0.01, 0xecece6);
+    seg(s, s1, PARK_S + 0.2, y + 0.25, 0.45, 0.5, GRANITE); seg(s, s1, PARK_S + 0.2, y + 1.1, 0.07, 0.06, BLACK); seg(s, s1, PARK_N + 0.05, y + 1.1, 0.07, 0.06, BLACK); }
+  for (let s = sA; s < sB; s += 1.4) { for (const [o, y0] of [[PARK_S + 0.2, 0.5], [PARK_N + 0.05, 0]]) { const q = pt(s, o), y = parkY(s); stat.box(BLACK, q.x, y + y0 + (1.1 - y0) / 2, q.z, 0.04, 1.1 - y0, 0.04); } }
+  for (const s of pierS) { const q = pt(s, PARK_S + 0.2), y = parkY(s); // granite spires at the piers
+    stat.box(GRANITE, q.x, y + 1.6, q.z, 0.9, 3.2, 0.9, -q.h).add(GEO.pyr, GRANITE, q.x, y + 3.6, q.z, 0.9, 0.8, 0.9, -q.h + Math.PI / 4); }
+  for (const s of [sA + 6, sB - 6]) for (const o of [PARK_N + 0.8, PARK_S + 0.8]) { const q = pt(s, o), y = parkY(s); // the four stone monuments, about 15 ft
+    stat.box(GRANITE, q.x, y + 2.3, q.z, 1.6, 4.6, 1.6, -q.h).box(0xa49d92, q.x, y + 4.75, q.z, 1.9, 0.3, 1.9, -q.h).box(0x6f5b2e, q.x, y + 2.6, q.z, 1.62, 0.7, 0.9, -q.h); }
+  for (let s = sA + 12; s < sB; s += 24) { const q = pt(s, PARK_S + 0.9), y = parkY(s); // park lamps
+    stat.add(GEO.cyl6, BLACK, q.x, y + 2.1, q.z, 0.12, 4.2, 0.12); glow.add(GEO.cyl6, 0xfff0c0, q.x, y + 4.35, q.z, 0.42, 0.5, 0.42); }
+  { const sm = (sA + sB) / 2, y = parkY(sm); // central plaza: half-circle benches facing the river
+    for (let i = 0; i <= 6; i++) { const a = Math.PI * i / 6, q = pt(sm + Math.cos(a) * 3.2, -16.6 + Math.sin(a) * 2.4); stat.box(FRESH, q.x, y + 0.22, q.z, 0.6, 0.45, 1.3, -q.h + a); } }
+  for (const s of [pierS[4], pierS[8]]) if (s) { const q = pt(s, PARK_S - 1.4), y = parkY(s); // overlooks
+    stat.box(GRANITE, q.x, y - 0.15, q.z, 2.8, 0.3, 4.2, -q.h).box(GRANITE, q.x, y + 0.3, q.z, 2.8, 0.6, 0.3, -q.h); }
 
-  // ---- the old 1930 stone-arch bridge to the south, now the George Redman Linear Park
-  for (let s = 0; s < L; s += 18) if (overWater(s)) {
-    const q = pt(s + 9, -28), top = Math.max(ground(q.x, q.z), 0) + 7.5;
-    stat.box(STONE, q.x, top, q.z, 11, 0.9, 18.05, -q.h).box(0x7f8c6a, q.x, top + 0.5, q.z, 4.5, 0.08, 18.05, -q.h);
-    for (const off of [-5.6, 5.6]) { const r = pt(s + 9, -28 + off); stat.box(STONE, r.x, top + 0.85, r.z, 0.4, 0.8, 18.05, -q.h); }
-    const pq = pt(s, -28); stat.box(STONE, pq.x, top / 2 - 1, pq.z, 11, top + 2, 2.6, -q.h);
-    for (const t of [3, 9, 15]) { const a = pt(s + t, -28); stat.box(0x8a7a62, a.x, top - 1.3 - Math.sin(Math.PI * t / 18) * 1.6, a.z, 11, 0.6, 6.05, -q.h); }
-    if ((s / 18 | 0) % 2 === 0) { const lp = pt(s + 9, -33.2); stat.add(GEO.cyl6, 0x2b2b2b, lp.x, top + 2.4, lp.z, 0.12, 3.2, 0.12); glow.add(GEO.cyl6, 0xfff0c0, lp.x, top + 4.1, lp.z, 0.4, 0.5, 0.4); }
+  // ---- new westbound span: foundation stage (no steel yet)
+  let wE = -1, wW = -1; for (let s = sA - 40; s < sB + 40; s += 2) if (wetAt(s, NEW_C)) { if (wE < 0) wE = s; wW = s; }
+  if (wE < 0) { wE = sA + 60; wW = sB - 60; }
+  const mid = (wE + wW) / 2, newPiers = [0, 1, 2, 3].map(i => mid + (i - 1.5) * 73); // 4 in-water piers, 240 ft spans (USCG notice)
+  const shafts = [NEW_C - 7, NEW_C, NEW_C + 7];
+  newPiers.forEach((s, i) => {
+    const q0 = pt(s, NEW_C);
+    if (i <= 1) { // east piers: steel starter casings being drilled, on a template frame
+      for (const o of shafts) { const q = pt(s, o); stat.add(GEO.cyl, STEEL, q.x, WL + 0.6, q.z, 3.05, 6, 3.05).add(GEO.ring, RUST, q.x, WL + 3.55, q.z, 3.1, 0.15, 3.1); }
+      for (const d of [-2.3, 2.3]) { const q = pt(s + d, NEW_C); stat.box(0x5a5e62, q.x, WL + 2.2, q.z, 19, 0.6, 0.4, -q.h); }
+      for (const [d, o] of [[-2.3, NEW_C - 9.5], [2.3, NEW_C - 9.5], [-2.3, NEW_C + 9.5], [2.3, NEW_C + 9.5]]) { const q = pt(s + d, o); stat.add(GEO.cyl, STEEL, q.x, WL + 0.8, q.z, 0.6, 3.6, 0.6); }
+    } else { // west piers: shafts done, concrete tie beam at the water line, column cages going up
+      stat.box(FRESH, q0.x, WL + 0.8, q0.z, 19, 2.4, 3.3, -q0.h);
+      shafts.forEach((o, k) => { const q = pt(s, o), H = i === 3 ? 9 : 5;
+        if (i === 3 && k === 1) { stat.box(0xe0aa00, q.x, WL + 2 + 3.5, q.z, 2.6, 7, 2.6, -q.h); for (let r = 0; r < 4; r++) stat.box(0x5c4a10, q.x, WL + 2.8 + r * 1.8, q.z, 2.65, 0.12, 2.65, -q.h); }
+        else { for (let b = 0; b < 10; b++) { const a = b / 10 * Math.PI * 2; stat.box(RUST, q.x + Math.cos(a) * 0.9, WL + 2 + H / 2, q.z + Math.sin(a) * 0.9, 0.05, H, 0.05); }
+          for (let r = 1; r < H; r += 1.6) stat.add(GEO.ring, RUST, q.x, WL + 2 + r, q.z, 1.85, 0.05, 1.85); } });
+    }
+  });
+  function crane(s, off, aim, up, base, barge) { // crawler crane with a lattice boom; aim = radians from travel toward the right
+    const q = pt(s, off), r = side(q), f = { x: q.dx, z: q.dz }, dir = { x: f.x * Math.cos(aim) + r.x * Math.sin(aim), z: f.z * Math.cos(aim) + r.z * Math.sin(aim) };
+    const ang = Math.atan2(dir.x, dir.z), len = 48;
+    if (barge) stat.box(0x50555b, q.x, base - 0.9, q.z, 12, 1.8, 30, -q.h);
+    stat.box(0x2a2c2f, q.x, base + 0.5, q.z, 5.5, 1.0, 7, -q.h).box(YEL, q.x, base + 2.1, q.z, 4.2, 2.2, 5.5, ang).box(GLASS, q.x - dir.x * 1.2 + Math.cos(ang) * 1.6, base + 2.5, q.z - dir.z * 1.2 - Math.sin(ang) * 1.6, 1.4, 1.2, 1.6, ang);
+    for (let i = 0; i < 24; i++) { const t = (i + 0.5) / 24, along = t * len * Math.cos(up), h = base + 3.2 + t * len * Math.sin(up);
+      for (const sd of [-0.9, 0.9]) stat.box(YEL, q.x + dir.x * along + Math.cos(ang) * sd, h, q.z + dir.z * along - Math.sin(ang) * sd, 0.2, 0.2, len / 24 + 0.1, ang, -up);
+      if (i % 2 === 0) stat.box(YEL, q.x + dir.x * along, h, q.z + dir.z * along, 1.8, 0.12, 0.12, ang); }
+    const tA = len * Math.cos(up), tH = base + 3.2 + len * Math.sin(up), tx = q.x + dir.x * tA, tz = q.z + dir.z * tA, drop = tH - WL - 6;
+    stat.box(0x222222, tx, tH - drop / 2, tz, 0.05, drop, 0.05).box(0xffb000, tx, tH - drop, tz, 0.9, 1.1, 0.9);
+    glow.box(0xff3b2e, tx, tH + 0.6, tz, 0.4, 0.4, 0.4);
   }
+  crane(newPiers[0], NEW_C + 17, -1.35, 0.95, WL + 1.8, true);  // barge crane drilling the east pier
+  { const q = pt(newPiers[0] + 34, NEW_C + 16); stat.box(0x50555b, q.x, WL + 0.9, q.z, 10, 1.8, 26, -q.h); // material barge: casings and rebar
+    for (let k = 0; k < 3; k++) { const c = pt(newPiers[0] + 34 + (k - 1) * 3.2, NEW_C + 16); stat.add(GEO.cyl, STEEL, c.x, WL + 3.4, c.z, 3.05, 9, 3.05, -q.h, Math.PI / 2); }
+    const t = pt(newPiers[0] + 50, NEW_C + 16); stat.box(0x1d3557, t.x, WL + 0.8, t.z, 5, 1.6, 9, -t.h).box(WHITE, t.x, WL + 2.6, t.z, 3.4, 2, 3.4, -t.h).box(GLASS, t.x, WL + 3.2, t.z, 3.5, 0.6, 3.5, -t.h); }
+  // temporary access trestle from the Providence bank out to the west piers (pipe piles, steel caps, timber deck)
+  const trTop = WL + 4.5, tr0 = Math.min(newPiers[1] - 10, wW), tr1 = wW + 24;
+  for (let s = tr0; s <= tr1; s += 9) { const q = pt(s, TRESTLE_C);
+    for (const o of [-3.6, 3.6]) { const p = pt(s, TRESTLE_C + o), g = Math.min(trTop - 1, Math.max(WL, ground(p.x, p.z))); stat.add(GEO.cyl, STEEL, p.x, (WL - 2 + trTop - 0.9) / 2, p.z, 0.76, trTop - 0.9 - WL + 2, 0.76); if (g > WL + 1) break; }
+    stat.box(0x4a4e52, q.x, trTop - 0.75, q.z, 9, 0.6, 0.6, -q.h); }
+  for (let s = tr0; s < tr1; s += 9) { const s1 = Math.min(tr1, s + 9);
+    for (const o of [-3, -1, 1, 3]) seg(s, s1, TRESTLE_C + o, trTop - 0.3, 0.35, 0.5, 0x4a4e52);
+    seg(s, s1, TRESTLE_C, trTop - 0.03, 9.4, 0.12, TIMBER);
+    for (const o of [-4.6, 4.6]) seg(s, s1, TRESTLE_C + o, trTop + 1.05, 0.08, 0.08, YEL); }
+  for (let s = tr0; s <= tr1; s += 3) for (const o of [-4.6, 4.6]) { const q = pt(s, TRESTLE_C + o); stat.box(YEL, q.x, trTop + 0.55, q.z, 0.08, 1.1, 0.08); }
+  for (const s of newPiers.slice(2)) { const a = pt(s, TRESTLE_C - 4.8), b = pt(s, NEW_C + 8.5); // walkway from the trestle to each finished pier
+    const m = pt(s, (TRESTLE_C - 4.8 + NEW_C + 8.5) / 2); stat.box(0x4a4e52, m.x, trTop - 0.3, m.z, Math.hypot(a.x - b.x, a.z - b.z), 0.3, 2.4, -m.h); }
+  crane(newPiers[1] + 6, TRESTLE_C, -1.25, 1.05, trTop, false); // crane on the trestle over the next pier
+  { const q = pt(tr1 - 4, TRESTLE_C + 1.5); stat.box(0xffd000, q.x, trTop + 0.6, q.z, 1.4, 1.2, 2.6, -q.h).add(GEO.cyl, 0x888888, q.x, trTop + 5, q.z, 0.15, 9, 0.15); glow.box(0xfff8e0, q.x, trTop + 9.6, q.z, 2.2, 0.8, 0.3, -q.h); }
+  { const q = pt(newPiers[0] + 30, NEW_C + 20); stat.box(0xffd000, q.x, WL + 2.4, q.z, 1.4, 1.2, 2.6, -q.h).add(GEO.cyl, 0x888888, q.x, WL + 6.8, q.z, 0.15, 9, 0.15); glow.box(0xfff8e0, q.x, WL + 11.4, q.z, 2.2, 0.8, 0.3, -q.h); }
+  for (let o = 14; o <= 46; o += 0.6) { const q = pt(wW + 3, o); stat.box((o * 5 | 0) % 2 ? 0x4a3a2c : 0x5a4636, q.x, WL + 0.6, q.z, 0.6, 3.6, (o * 5 | 0) % 2 ? 0.35 : 0.6, -q.h); } // sheet pile wall at the bank
 
   // ---- Crook Point bascule bridge, the rail bridge stuck in the raised position
   { const c = geo.toWorld(CROOK_POINT[0], CROOK_POINT[1]), gy = Math.max(0, ground(c.x, c.z)), ang = 1.25, len = 64, yaw = Math.PI * 0.08;
@@ -206,95 +322,76 @@ export function createJam({ scene, geo, world, terrain }) {
         stat.box(DARK, x, h, z, 0.7, 0.7, len / 16 + 0.2, yaw, -ang).box(DARK, x - fx * 2.6, h + 1.0, z - fz * 2.6, 0.4, 0.4, len / 16 + 0.2, yaw, -ang); }
       if (i % 2 === 0) stat.box(DARK, c.x + fx * a, h, c.z + fz * a, 6.4, 0.35, 0.35, yaw, -ang); } }
 
-  // ---- work zone: drums on the closed lane, cones, flashing arrow board, signs
-  for (let s = 8; s < L; s += 11) { const q = pt(s, LANES[CLOSED] + 0.4);
-    for (let r = 0; r < 4; r++) stat.add(GEO.cyl, r % 2 ? WHITE : ORANGE, q.x, q.y + 0.14 + r * 0.24, q.z, 0.88 - r * 0.03, 0.24, 0.88 - r * 0.03);
-    stat.add(GEO.cyl, 0x222222, q.x, q.y + 0.05, q.z, 1.1, 0.1, 1.1); }
-  for (let s = 13.5; s < L; s += 11) { const q = pt(s, LANES[CLOSED] - 0.9);
-    stat.add(GEO.cone, ORANGE, q.x, q.y + 0.42, q.z, 0.42, 0.72, 0.42).add(GEO.cyl, WHITE, q.x, q.y + 0.5, q.z, 0.24, 0.1, 0.24).box(0x111111, q.x, q.y + 0.03, q.z, 0.5, 0.06, 0.5); }
-  const arrows = [], arrowOn = new THREE.MeshBasicMaterial({ color: 0xffb52a, fog: false }), arrowOff = new THREE.MeshBasicMaterial({ color: 0x3a2a10, fog: false });
-  for (let s = 140; s < L - 40; s += 420) { const q = pt(s, LANES[CLOSED] + 0.2), r = side(q);
-    stat.box(0xf0a000, q.x, q.y + 0.7, q.z, 1.8, 0.5, 3, -q.h).box(0x222222, q.x, q.y + 2.4, q.z, 0.2, 2.6, 0.2, -q.h);
-    stat.box(0x111111, q.x, q.y + 3.6, q.z, 3.4, 1.8, 0.15, -q.h);
-    const bulbs = new Builder(), lamp = (u, v) => bulbs.box(0xffffff, q.x - q.dx * 0.12 + r.x * u, q.y + 3.6 + v, q.z - q.dz * 0.12 + r.z * u, 0.16, 0.16, 0.05, -q.h);
-    for (let u = -1.2; u <= 1.01; u += 0.3) lamp(u, 0); lamp(-0.95, 0.3); lamp(-0.95, -0.3); lamp(-0.65, 0.55); lamp(-0.65, -0.55); // arrow pointing left
-    const m = bulbs.mesh(arrowOn); group.add(m); arrows.push(m); }
-  const orange = (lines) => signTex(512, 512, '#ff8a1a', '#111', lines, true);
+  // ---- signs: 40 mph, trucks in the right lane, 195 West guide sign
+  const regTex = lines => signTex(400, 512, '#f6f6f2', '#111', lines, true);
   const signs = [
-    [60, -8.6, orange([['ROAD', 130, 170], ['WORK', 130, 290], ['AHEAD', 110, 400]])],
-    [260, 8.6, orange([['RIGHT', 110, 170], ['LANE', 110, 280], ['CLOSED', 100, 390]])],
-    [520, -8.6, orange([['EXPECT', 100, 200], ['DELAYS', 100, 330]])],
-    [820, 8.6, orange([['FINES', 110, 180], ['DOUBLED', 90, 300], ['IN WORK ZONE', 56, 400]])],
+    [sA - 30, regTex([['SPEED', 96, 120], ['LIMIT', 96, 225], ['40', 190, 370]]), 1.5, 1.9],
+    [sA + 140, regTex([['TRUCKS', 78, 110], ['USE', 78, 205], ['RIGHT', 78, 300], ['LANE', 78, 395]]), 1.5, 1.9],
+    [(sA + sB) / 2 + 20, regTex([['SPEED', 96, 120], ['LIMIT', 96, 225], ['40', 190, 370]]), 1.5, 1.9],
   ];
-  for (const [s, off, tex] of signs) { if (s > L - 20) continue; const q = pt(s, off);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
-    m.position.set(q.x, q.y + 3.0, q.z); m.rotation.set(0, -q.h, Math.PI / 4, 'YXZ'); group.add(m);
-    stat.box(0x777777, q.x, q.y + 1.2, q.z, 0.09, 2.4, 0.09); }
-  { const s = Math.min(L - 30, 360), q = pt(s, 0); // overhead green guide sign on a gantry
-    for (const off of [-8.4, 8.4]) { const p = pt(s, off); stat.box(0x8d949b, p.x, p.y + 3.6, p.z, 0.4, 7.2, 0.4); }
-    stat.box(0x8d949b, q.x, q.y + 7.2, q.z, 17.2, 0.35, 0.35, -q.h);
-    const tex = signTex(1024, 384, '#0b6b3a', '#ffffff', [['195 WEST', 120, 110], ['Providence', 110, 250], ['Downtown  ·  I-95', 64, 340]], true);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 3), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide })); m.position.set(q.x, q.y + 8.9, q.z); m.rotation.y = -q.h; group.add(m);
-    const t2 = signTex(1024, 384, '#ff8a1a', '#111111', [['ALL LANES', 110, 130], ['SHIFT LEFT', 110, 270]], true);
-    const p2 = pt(s, 5.2), m2 = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.9), new THREE.MeshLambertMaterial({ map: t2, side: THREE.DoubleSide })); m2.position.set(p2.x, p2.y + 8.4, p2.z); m2.rotation.y = -q.h; group.add(m2); }
-  for (let s = 100; s < L; s += 300) if (overWater(s)) { const q = pt(s, 14); // light towers over the work site
-    stat.box(0xffd000, q.x, q.y + 0.6, q.z, 1.4, 1.2, 2.6, -q.h).add(GEO.cyl, 0x888888, q.x, q.y + 5, q.z, 0.15, 9, 0.15);
-    glow.box(0xfff8e0, q.x, q.y + 9.6, q.z, 2.2, 0.8, 0.3, -q.h); }
+  for (const [s, tex, w, h] of signs) { if (s < 5 || s > L - 20) continue; const q = pt(s, EDGE + 0.6);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
+    m.position.set(q.x, q.y + 2.6, q.z); m.rotation.y = -q.h; group.add(m); stat.box(0x777777, q.x, q.y + 1.0, q.z, 0.09, 2.0, 0.09); }
+  { const s = Math.min(L - 30, sB + 45), q = pt(s, 5.2), p = pt(s, EDGE + 0.8); // cantilever guide sign over the westbound lanes
+    stat.box(0x8d949b, p.x, p.y + 3.8, p.z, 0.45, 7.6, 0.45); seg(s - 0.2, s + 0.2, 6.9, p.y + 7.6, 12, 0.35, 0x8d949b);
+    const tex = signTex(1024, 384, '#0b6b3a', '#ffffff', [['195 WEST', 120, 110], ['Providence', 110, 250], ['I-95', 64, 340]], true);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 3), new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide })); m.position.set(q.x, q.y + 9.3, q.z); m.rotation.y = -q.h; group.add(m); }
   group.add(stat.mesh(BODY), glow.mesh(LIGHT));
 
-  // ---- traffic
+  // ---- traffic both ways on the shared span; trucks keep to the right lane
   const cars = [];
-  for (const [li] of LANES.entries()) {
-    if (li === CLOSED) continue;
-    for (let s = 20; s < L - 20;) { const v = vehicle(pickKind()); group.add(v.g); cars.push({ m: v.g, lane: li, s: s + v.len / 2, v: 0, len: v.len }); s += v.len + 2.2 + Math.random() * 2.5; }
-  }
-  let START = 30; for (let s = 0; s < L; s += 10) if (overWater(s)) { START = Math.max(30, s - 70); break; } // start just before the river
-  const player = { m: vehicle('sedan', 0xff3d6e).g, lane: 1, s: START, v: 0, laneX: LANES[1], len: 4.5 }; group.add(player.m);
-  { const i = cars.findIndex(o => o.lane === 1 && Math.abs(o.s - START) < 9); if (i >= 0) { group.remove(cars[i].m); cars.splice(i, 1); } } // room for you
-  let t = 0, stuck = 0, moved = 0, honk = 0, msgT = 0, laneLock = 0, blink = 0;
-  const MSGS = ['Lane shift ahead', 'Merge left', 'Bridge work in progress', 'Expect delays', 'Use alternate route', 'Right lane closed', 'Still on the bridge', 'New span opening: someday'];
+  const kindFor = lane => { let k = pickKind(); if (lane !== 2) while (k === 'boxtruck' || k === 'semi' || k === 'bus') k = pickKind(); return k; };
+  for (const dir of [1, -1]) for (let li = 0; li < 3; li++)
+    for (let s = 20; s < L - 20;) { const v = vehicle(kindFor(li)); group.add(v.g); cars.push({ m: v.g, dir, lane: li, s: s + v.len / 2, v: 0, len: v.len }); s += v.len + (dir > 0 ? 2.2 : 3.5) + Math.random() * (dir > 0 ? 2.5 : 5); }
+  let START = 30; for (let s = 0; s < L; s += 10) if (wetAt(s, 0)) { START = Math.max(30, s - 70); break; } // start just before the river
+  const player = { m: vehicle('sedan', 0xff3d6e).g, dir: 1, lane: 1, s: START, v: 0, laneX: LANES[1], len: 4.5 }; group.add(player.m);
+  { const i = cars.findIndex(o => o.dir > 0 && o.lane === 1 && Math.abs(o.s - START) < 9); if (i >= 0) { group.remove(cars[i].m); cars.splice(i, 1); } } // room for you
+  let t = 0, stuck = 0, moved = 0, msgT = 0, laneLock = 0;
+  const MSGS = ['Speed limit 40', 'Trucks: right lane only', 'Three lanes each way, one bridge', 'Still on the bridge', 'New span opens: fall 2028', 'Steel arrives: someday', 'Watch the merge'];
   const ui = { stuck: document.getElementById('jStuck'), moved: document.getElementById('jMoved'), msg: document.getElementById('jMsg') };
-  function place(o, off) { const q = pt(o.s, off); o.m.position.set(q.x, q.y + 0.03, q.z); o.m.rotation.y = -q.h; }
-  const gapAhead = (lane, s, len) => { let m = 1e9; for (const o of cars) if (o.lane === lane && o.s > s) { const g = o.s - s - (o.len + len) / 2; if (g < m) m = g; } return m; };
+  const offOf = o => (o.dir > 0 ? LANES : EB_LANES)[o.lane];
+  function place(o, off) { const q = pt(o.s, off); o.m.position.set(q.x, q.y + 0.03, q.z); o.m.rotation.y = -q.h + (o.dir < 0 ? Math.PI : 0); }
+  const gapAhead = (dir, lane, s, len) => { let m = 1e9; for (const o of cars) if (o.dir === dir && o.lane === lane && (o.s - s) * dir > 0) { const g = Math.abs(o.s - s) - (o.len + len) / 2; if (g < m) m = g; } return m; };
   return {
-    start() { group.visible = true; if (world.roads) world.roads.visible = false; t = 0; stuck = 0; moved = 0; player.s = START; player.lane = 1; player.laneX = LANES[1]; player.v = 0; },
-    stop() { group.visible = false; if (world.roads) world.roads.visible = true; },
-    honk() { honk = 0.4; ui.msg.textContent = 'Honk! Nobody moved.'; msgT = 2; },
+    start() { group.visible = true; carve(true); if (world.roads) world.roads.visible = false; t = 0; stuck = 0; moved = 0; player.s = START; player.lane = 1; player.laneX = LANES[1]; player.v = 0; },
+    stop() { group.visible = false; carve(false); if (world.roads) world.roads.visible = true; },
+    honk() { ui.msg.textContent = 'Honk! Nobody moved.'; msgT = 2; },
     step(dt, c) {
-      t += dt; stuck += dt; msgT -= dt; blink += dt;
-      const on = blink % 1 < 0.6; for (const a of arrows) a.material = on ? arrowOn : arrowOff;
-      for (const car of cars) { // stop-and-go waves
+      t += dt; stuck += dt; msgT -= dt;
+      for (const car of cars) { // stop-and-go waves; eastbound creeps a little better
         const near = Math.abs(car.s - player.s) < 260; car.m.visible = near;
-        const wave = Math.max(0, Math.sin(t * 0.35 - car.s * 0.03 + car.lane * 1.7));
-        let v = wave * wave * 2.2;
-        if (gapAhead(car.lane, car.s, car.len) < 2.2) v = 0;
-        if (player.lane === car.lane && player.s > car.s && player.s - car.s - (player.len + car.len) / 2 < 2.2) v = 0;
+        const wave = Math.max(0, Math.sin(t * 0.35 - car.s * 0.03 * car.dir + car.lane * 1.7 + (car.dir < 0 ? 2 : 0)));
+        let v = wave * wave * (car.dir > 0 ? 2.2 : 5);
+        if (gapAhead(car.dir, car.lane, car.s, car.len) < 2.2) v = 0;
+        if (car.dir > 0 && player.lane === car.lane && player.s > car.s && player.s - car.s - (player.len + car.len) / 2 < 2.2) v = 0;
         car.v += (v - car.v) * Math.min(1, dt * 3); if (v === 0 && car.v < 0.4) car.v = 0;
-        car.s += car.v * dt; if (car.s > L - 5) car.s -= L - 30; // westbound = increasing s
-        if (near) { car.m.userData.lights.material = car.v < 0.3 ? BRAKE : DIM; place(car, LANES[car.lane]); }
+        car.s += car.v * dt * car.dir;
+        if (car.dir > 0 && car.s > L - 5) car.s -= L - 30; // westbound = increasing s
+        if (car.dir < 0 && car.s < 5) car.s += L - 30;
+        if (near) { car.m.userData.lights.material = car.v < 0.3 ? BRAKE : DIM; place(car, offOf(car)); }
       }
       // player: gas/brake and lane changes (needs a gap)
       player.v += (c.gas > 0.1 ? c.gas * 2.5 : -4) * dt; player.v = Math.max(0, Math.min(3.5, player.v));
-      if (gapAhead(player.lane, player.s, player.len) < 2) player.v = 0;
+      if (gapAhead(1, player.lane, player.s, player.len) < 2) player.v = 0;
       player.s += player.v * dt; moved += player.v * dt;
       player.m.userData.lights.material = player.v < 0.3 ? BRAKE : DIM;
       laneLock -= dt;
       if (laneLock <= 0 && Math.abs(c.steer) > 0.5) {
         const want = player.lane + (c.steer > 0 ? 1 : -1);
-        if (want === CLOSED) { ui.msg.textContent = 'That lane is closed'; msgT = 2; laneLock = 0.6; }
-        else if (want >= 0 && want < LANES.length) {
-          const clear = !cars.some(o => o.lane === want && Math.abs(o.s - player.s) < (o.len + player.len) / 2 + 1.5);
-          if (clear) player.lane = want; else { ui.msg.textContent = 'No room. Nobody lets you in.'; msgT = 2; }
-          laneLock = 0.6;
-        }
+        if (want < 0) { ui.msg.textContent = 'That\u2019s the median'; msgT = 2; }
+        else if (want > 2) { ui.msg.textContent = 'That\u2019s the railing'; msgT = 2; }
+        else { const clear = !cars.some(o => o.dir > 0 && o.lane === want && Math.abs(o.s - player.s) < (o.len + player.len) / 2 + 1.5);
+          if (clear) { player.lane = want; if (want === 2) { ui.msg.textContent = 'Truck lane. Good luck.'; msgT = 2; } } else { ui.msg.textContent = 'No room. Nobody lets you in.'; msgT = 2; } }
+        laneLock = 0.6;
       }
       player.laneX += (LANES[player.lane] - player.laneX) * Math.min(1, dt * 3);
-      if (player.s > L - 60) { const back = player.s - START; player.s -= back; for (const o of cars) { o.s -= back; if (o.s < 10) o.s += L - 30; } ui.msg.textContent = 'Somehow you are back where you started'; msgT = 3; }
+      if (player.s > L - 60) { const back = player.s - START; player.s -= back; for (const o of cars) if (o.dir > 0) { o.s -= back; if (o.s < 10) o.s += L - 30; } ui.msg.textContent = 'Somehow you are back where you started'; msgT = 3; }
       place(player, player.laneX);
       if (msgT <= 0) { ui.msg.textContent = MSGS[Math.floor(t / 6) % MSGS.length]; msgT = 6; }
       ui.stuck.textContent = `${Math.floor(stuck)} min`; ui.moved.textContent = `${Math.round(moved * 3.28)} ft`;
       return player.m;
     },
     player,
+    dbg() { return { sA, sB, L, carved: carved.length }; },
   };
 }

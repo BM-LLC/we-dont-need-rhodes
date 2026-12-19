@@ -46,7 +46,7 @@ const sun = new THREE.DirectionalLight(0xfff3dd, 2.2); sun.position.set(-0.5, 1,
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   const dome = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
   dome.renderOrder = -1; scene.add(dome); scene.userData.dome = dome; }
-const sea = new THREE.Mesh(new THREE.PlaneGeometry(400000, 400000), new THREE.MeshBasicMaterial({ color: 0x4a8fb0 }));
+const sea = new THREE.Mesh(new THREE.PlaneGeometry(400000, 400000, 64, 64), new THREE.MeshBasicMaterial({ color: 0x4a8fb0 }));
 sea.rotation.x = -Math.PI / 2; sea.position.y = -1.5;
 // everything from our own free map lives in mapRoot, so Google 3D mode can hide it in one go
 const mapRoot = new THREE.Group(); scene.add(mapRoot); mapRoot.add(sea);
@@ -67,7 +67,7 @@ mapRoot.add(await terrain.build());
 world.populate();
 const blds = createBuildings({ scene: mapRoot, terrain });
 const trees = await createTrees({ scene: mapRoot, terrain, geo, url: 'data/trees.png' });
-const jam = createJam({ scene, geo, world, terrain });
+const jam = createJam({ scene, geo, world, terrain }); window.__jam = jam; // test hook
 // golden-hour light for the bridge mode, normal daylight everywhere else
 function mood(dusk) {
   const d = scene.userData.dome, col = d && d.geometry.attributes.color;
@@ -323,6 +323,7 @@ function frame() {
   mp.update(dt, cam, innerWidth, innerHeight);
   scene.userData.dome.position.copy(cam.position);
   sea.position.x = cam.position.x; sea.position.z = cam.position.z;
+  if (window.__camHook) window.__camHook(cam); // test hook (screenshots)
   renderer.render(scene, cam);
 }
 frame();
