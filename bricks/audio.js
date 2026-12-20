@@ -47,6 +47,28 @@ export function plop(kind = 'drop', vol = 1) {
     }
   } catch (e) {}
 }
+// quahog mode: a big gurgling roar, ground thuds, building crashes and a water jet
+export function kaijuSfx(kind = 'thud', vol = 1) {
+  if (!ctx) return;
+  try {
+    const t = ctx.currentTime, out = ctx.createGain(); out.connect(engBus || ctx.destination);
+    const noise = (dur, f0, f1, g, type = 'lowpass') => { const n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.6);
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), gg = ctx.createGain(); src.buffer = b; f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      gg.gain.value = g * vol; src.connect(f).connect(gg).connect(out); src.start(t); };
+    if (kind === 'roar') { // two growling saws sliding down, a gurgle under them
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.linearRampToValueAtTime(400, t + 2.2); lp.connect(out);
+      const wob = ctx.createOscillator(), wg = ctx.createGain(); wob.frequency.value = 9; wg.gain.value = 14; wob.connect(wg);
+      for (const [f0, f1] of [[150, 70], [223, 104], [98, 52]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sawtooth';
+        o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1 * 1.3, t + 0.5); o.frequency.exponentialRampToValueAtTime(f1, t + 2.3); wg.connect(o.frequency);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16 * vol, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4); o.connect(g).connect(lp); o.start(t); o.stop(t + 2.5); }
+      wob.start(t); wob.stop(t + 2.5); noise(2.2, 600, 120, 0.25);
+    } else if (kind === 'thud') { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(30, t + 0.5);
+      g.gain.setValueAtTime(0.7 * vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); o.connect(g).connect(out); o.start(t); o.stop(t + 0.65); noise(0.4, 400, 60, 0.6);
+    } else if (kind === 'crash') { noise(1.6, 2400, 150, 0.5); noise(0.5, 6000, 1500, 0.18, 'bandpass');
+    } else if (kind === 'spray') { noise(1.9, 3500, 1400, 0.3, 'bandpass'); }
+  } catch (e) {}
+}
 // call from a tap; returns at once and never blocks the game
 export function unlockAudio() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}

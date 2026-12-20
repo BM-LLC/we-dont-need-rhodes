@@ -42,6 +42,9 @@ body[data-kind=hover] #bFlaps,body[data-kind=hover] #bBrake,body[data-kind=hover
 body[data-kind=car] #bHonk{display:block}body[data-kind=car] #bBoost,body[data-kind=car] #bFlaps,body[data-kind=car] #bBrake,body[data-kind=car] #thrW,body[data-kind=car] #hud,body[data-kind=car] #bl,body[data-kind=car] #zl,body[data-kind=car] #hl,body[data-kind=car] #mini,body[data-kind=car] #bView{display:none}
 #jam{display:none;top:calc(8px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));background:var(--panel);padding:6px 12px;border-radius:10px;pointer-events:none}
 body[data-kind=car] #jam{display:block}
+#kaiju{display:none;top:calc(8px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));padding:6px 12px;border-radius:10px;pointer-events:none}
+body[data-kind=kaiju] #kaiju{display:block}
+body[data-kind=kaiju] #hud,body[data-kind=kaiju] #thrW,body[data-kind=kaiju] #att,body[data-kind=kaiju] #bFlaps,body[data-kind=kaiju] #bBrake,body[data-kind=kaiju] #bView,body[data-kind=kaiju] #bGear{display:none}
 #jam b{font:700 22px/1 'Saira Condensed'}#jam small{color:var(--dim);font-size:11px;margin:0 12px 0 4px}
 #jMsg{display:block;color:var(--acc);font-size:13px;margin-top:2px}
 #bBoost.on{background:var(--hot);color:#fff}
@@ -102,7 +105,7 @@ body.noturn #turn{display:none!important}
 @media (max-height:480px){h1{font-size:26px}.chip{height:36px;padding:0 11px;font-size:14px}.card{padding:8px 12px}#fly{height:42px}.row{margin-top:8px}#help dl{font-size:13px}}
 </style>
 <meta name="referrer" content="no-referrer-when-downgrade">
-<link rel="stylesheet" href="bricks/theme.css?v=12200045">
+<link rel="stylesheet" href="bricks/theme.css?v=12200105">
 </head>
 <body data-kind="wing">
 <canvas id="c"></canvas>
@@ -119,6 +122,7 @@ body.noturn #turn{display:none!important}
 <div class="ui" id="song" hidden></div><div id="flash"></div><div id="scare"></div>
 <div class="ui" id="gattr" hidden><b>Google</b> <span id="gattrTxt"></span></div><div class="ui" id="gnote" hidden></div>
 <div class="ui" id="jam"><b id="jStuck">0 min</b><small>STUCK</small><b id="jMoved">0 ft</b><small>MOVED</small><b>Never</b><small>ETA</small><span id="jMsg"></span></div>
+<div class="ui" id="kaiju"><b id="kCount">0</b><small>SMASHED</small><b id="kCash">$0M</b><small>DAMAGE</small></div>
 <canvas class="ui" id="mini" width="236" height="262"></canvas>
 <div class="ui" id="thrW"><div id="thr"></div></div>
 <div class="zone" id="zl"></div><div class="zone" id="zr"></div>
@@ -129,7 +133,7 @@ body.noturn #turn{display:none!important}
 <div class="ui" id="critTag"></div>
 <div class="ui" id="town"></div>
 <div class="ui" id="bar">
-  <button id="bBoost" aria-label="Boost"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button><button id="bHonk">HONK</button><button id="bGear" class="on"><svg viewBox="0 0 24 24"><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/><path d="M7 14V8h10v6"/></svg></button><button id="bFlaps"><svg viewBox="0 0 24 24"><path d="M3 10h13l5 2M3 10l2 6h9"/></svg></button><button id="bBrake"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg></button><button id="bView" aria-label="View"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="bPoop" aria-label="Poop"><svg viewBox="0 0 24 24"><path d="M12 3c2 3 6 7 6 11a6 6 0 0 1-12 0c0-4 4-8 6-11z"/><path d="M9 15c1 1.5 5 1.5 6 0"/></svg></button><button id="bAir" aria-label="Fly again"><svg viewBox="0 0 24 24"><path d="M2 13l9-1 6-7h2l-3 7 6 1-6 1 3 6h-2l-6-6-9-1z"/></svg></button><button id="bMusic" class="on">♪</button><button id="bMenu">☰</button>
+  <button id="bBoost" aria-label="Boost"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button><button id="bHonk">HONK</button><button id="bGear" class="on"><svg viewBox="0 0 24 24"><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/><path d="M7 14V8h10v6"/></svg></button><button id="bFlaps"><svg viewBox="0 0 24 24"><path d="M3 10h13l5 2M3 10l2 6h9"/></svg></button><button id="bBrake"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg></button><button id="bView" aria-label="View"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="bPoop" aria-label="Poop"><svg viewBox="0 0 24 24"><path d="M12 3c2 3 6 7 6 11a6 6 0 0 1-12 0c0-4 4-8 6-11z"/><path d="M9 15c1 1.5 5 1.5 6 0"/></svg></button><button id="bAir" aria-label="Fly again"><svg viewBox="0 0 24 24"><path d="M2 13l9-1 6-7h2l-3 7 6 1-6 1 3 6h-2l-6-6-9-1z"/></svg></button><button id="bStomp" class="kb">STOMP</button><button id="bChomp" class="kb">CHOMP</button><button id="bSpray" class="kb">SPRAY</button><button id="bMusic" class="on">♪</button><button id="bMenu">☰</button>
 </div>
 
 <div class="over" id="loading"><div><svg class="logo" viewBox="-4 0 108 104" aria-hidden="true"><defs><linearGradient id="ch" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="90"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#b9f4ff"/><stop offset=".52" stop-color="#ff7ad9"/><stop offset="1" stop-color="#ffd36b"/></linearGradient></defs><g class="stars" fill="#ffd36b"></g><g fill="none" stroke="url(#ch)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="20" r="7"/><path d="M50 27 V84"/><path d="M33 36 H67"/><path d="M23 60 Q25 84 50 86 Q75 84 77 60"/><path d="M15 66 L23 56 L31 64 M69 64 L77 56 L85 66"/></g></svg><h1>WE DON'T NEED RHODES</h1><div id="loadmsg">Loading…</div></div></div>
@@ -179,6 +183,6 @@ setTimeout(function () { if (!window.__started) { var m = document.getElementByI
 </script>
 <script async src="vendor/es-module-shims.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","3d-tiles-renderer/three":"./vendor/3d-tiles-renderer/index.three.js","3d-tiles-renderer/three/plugins":"./vendor/3d-tiles-renderer/index.three-plugins.js","3d-tiles-renderer/core":"./vendor/3d-tiles-renderer/index.core.js","3d-tiles-renderer/core/plugins":"./vendor/3d-tiles-renderer/index.core-plugins.js"}}</script>
-<script type="module" src="app.js?v=12200045"></script>
+<script type="module" src="app.js?v=12200105"></script>
 </body>
 </html>

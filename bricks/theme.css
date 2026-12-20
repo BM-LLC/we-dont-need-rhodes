@@ -1,7 +1,7 @@
 /* Brick: theme — neon 80s / vaporwave look (sunset, neon grid, chrome type). Overrides the base styles. */
 :root{--acc:#22e3ff;--hot:#ff2bd6;--sun:#ffd36b;--panel:rgba(16,6,40,.62);--line:rgba(34,227,255,.55);--dim:#c9b8e8}
 html,body{background:#0b0320}
-.glass,#hud,#jam,#song,#gnote,.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 0 14px rgba(34,227,255,.25),inset 0 0 18px rgba(255,43,214,.12);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.glass,#hud,#jam,#kaiju,#song,#gnote,.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 0 14px rgba(34,227,255,.25),inset 0 0 18px rgba(255,43,214,.12);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .chrome,h1{font:900 clamp(20px,5vh,34px)/1 Orbitron,sans-serif;letter-spacing:1px;background:linear-gradient(#fff 0%,#b9f4ff 45%,#ff7ad9 52%,#ffd36b 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #3a0057) drop-shadow(0 0 10px rgba(255,43,214,.6));margin:0}
 h1 span{color:transparent}
 .tagline{font:700 9px Orbitron;letter-spacing:3px;color:var(--acc);text-shadow:0 0 6px var(--acc);margin-top:4px}
@@ -88,3 +88,11 @@ body[data-kind=critter] #critTag{display:block;position:fixed;top:calc(10px + en
 #town b{display:block;font-weight:800;text-shadow:0 0 10px #ff3d6e}
 #town.go{animation:townCard 3.4s ease forwards}
 @keyframes townCard{0%{opacity:0;transform:translate(-50%,-8px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0}}
+
+/* quahog mode */
+#kaiju b{font:800 20px/1 Orbitron;color:var(--acc);text-shadow:0 0 8px rgba(34,227,255,.9)}
+#kaiju b:nth-of-type(2){color:var(--hot);text-shadow:0 0 8px rgba(255,43,214,.9)}
+#kaiju small{font:600 8px Orbitron;letter-spacing:1.5px;color:#fff;opacity:.75;margin:0 10px 0 4px}
+#bar .kb{display:none;font:800 11px Orbitron;letter-spacing:.5px;width:auto;padding:0 10px}
+body[data-kind=kaiju] #bar .kb{display:grid}
+body[data-kind=kaiju] #bar #bFlaps,body[data-kind=kaiju] #bar #bBrake,body[data-kind=kaiju] #bar #bView,body[data-kind=kaiju] #bar #bGear,body[data-kind=kaiju] #bar #bHonk,body[data-kind=kaiju] #hud,body[data-kind=kaiju] #thrW,body[data-kind=kaiju] #att{display:none}

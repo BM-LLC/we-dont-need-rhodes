@@ -1,23 +1,24 @@
 // RI Flight — main app: wires the bricks together.
 import * as THREE from 'three';
-import { makeGeo } from './bricks/geo.js?v=12200045';
-import { createTerrain } from './bricks/terrain.js?v=12200045';
-import { createWorld, LANDMARKS } from './bricks/world.js?v=12200045';
-import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12200045';
-import { WingFlight, HoverFlight } from './bricks/flight.js?v=12200045';
-import { createControls } from './bricks/controls.js?v=12200045';
-import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop } from './bricks/audio.js?v=12200045';
-import { createMusic } from './bricks/music.js?v=12200045';
-import { createMultiplayer } from './bricks/multiplayer.js?v=12200045';
-import { createBuildings } from './bricks/buildings.js?v=12200045';
-import { createTrees } from './bricks/trees.js?v=12200045';
-import { createJam } from './bricks/jam.js?v=12200045';
-import { createCritter } from './bricks/critter.js?v=12200045';
-import { createRoadLabels } from './bricks/roadlabels.js?v=12200045';
-import { createFX } from './bricks/fx.js?v=12200045';
-import { createGoogle3D } from './bricks/google3d.js?v=12200045';
-import { openNetRoom, newCode } from './bricks/netroom.js?v=12200045';
-import { GOOGLE_3D_KEY } from './config.js?v=12200045';
+import { makeGeo } from './bricks/geo.js?v=12200105';
+import { createTerrain } from './bricks/terrain.js?v=12200105';
+import { createWorld, LANDMARKS } from './bricks/world.js?v=12200105';
+import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12200105';
+import { WingFlight, HoverFlight } from './bricks/flight.js?v=12200105';
+import { createControls } from './bricks/controls.js?v=12200105';
+import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12200105';
+import { createMusic } from './bricks/music.js?v=12200105';
+import { createMultiplayer } from './bricks/multiplayer.js?v=12200105';
+import { createBuildings } from './bricks/buildings.js?v=12200105';
+import { createTrees } from './bricks/trees.js?v=12200105';
+import { createJam } from './bricks/jam.js?v=12200105';
+import { createCritter } from './bricks/critter.js?v=12200105';
+import { createKaiju } from './bricks/kaiju.js?v=12200105';
+import { createRoadLabels } from './bricks/roadlabels.js?v=12200105';
+import { createFX } from './bricks/fx.js?v=12200105';
+import { createGoogle3D } from './bricks/google3d.js?v=12200105';
+import { openNetRoom, newCode } from './bricks/netroom.js?v=12200105';
+import { GOOGLE_3D_KEY } from './config.js?v=12200105';
 
 const $ = id => document.getElementById(id);
 window.__started = true;
@@ -71,11 +72,12 @@ world.populate();
 const blds = createBuildings({ scene: mapRoot, terrain });
 const trees = await createTrees({ scene: mapRoot, terrain, geo, url: 'data/trees.png' });
 const jam = createJam({ scene, geo, world, terrain }); window.__jam = jam; // test hook
-const crit = createCritter({ scene, terrain, blds, sound: plop }); window.__crit = crit;
+const crit = createCritter({ scene, terrain, blds, sound: plop });
+const kaiju = createKaiju({ scene, terrain, geo, fx, sound: kaijuSfx }); window.__kaiju = kaiju; window.__crit = crit;
 // main-road name tags (fade in when low) and town-line cards
 let labels = null, towns = null, townT = 0, townNow;
-getJSON('data/roadlabels.json?v=12200045').then(d => { labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; }).catch(() => {});
-getJSON('data/towns.json?v=12200045').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
+getJSON('data/roadlabels.json?v=12200105').then(d => { labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; }).catch(() => {});
+getJSON('data/towns.json?v=12200105').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
 function inPoly(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 function townAt(x, z) { if (!towns) return null; for (const t of towns) for (const r of t.r) { const [x0, x1, z0, z1] = r.b; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && inPoly(r.p, x, z)) return t; } return null; }
 const STATE = { RI: 'Rhode Island', MA: 'Massachusetts', CT: 'Connecticut' };
@@ -121,7 +123,7 @@ const SPAWNS = [
   { id: 'WST-25', label: 'Westerly' }, { id: 'BID-28', label: 'Block Is.' }, { id: 'SFZ-33', label: 'N. Central' },
   { id: 'EWB-23', label: 'New Bedford' },
 ];
-let pick = { v: VEHICLES[store.v] || store.v === 'jam' ? store.v : 'prop', s: store.s || 'bay', sens: store.sens || 'normal' };
+let pick = { v: VEHICLES[store.v] || store.v === 'jam' || store.v === 'kaiju' ? store.v : 'prop', s: store.s || 'bay', sens: store.sens || 'normal' };
 function chips(el, items, key, onPick, cls = 'chip') {
   el.innerHTML = items.map(([id, label]) => `<button class="${cls}" data-id="${id}">${label}</button>`).join('');
   const mark = () => el.querySelectorAll('.' + cls).forEach(b => b.classList.toggle('on', b.dataset.id === pick[key]));
@@ -130,9 +132,9 @@ function chips(el, items, key, onPick, cls = 'chip') {
 }
 const ICON = { prop: 'M2 12h20M12 12V6M8 6h8M9 16h6M12 12v4', jet: 'M2 13l9-1 6-7h2l-3 7 6 1-6 1 3 6h-2l-6-6-9-1z', seaplane: 'M2 11h20M12 11V6M5 17q7 3 14 0M7 14v3M17 14v3',
   stunt: 'M3 12h18M12 7v10M6 7h12M6 17h12', heli: 'M3 5h18M12 5v3M6 11a6 4 0 0012 0 6 4 0 00-12 0M18 11h4M8 17h8', drone: 'M4 4l16 16M20 4L4 20M2 4h4M18 4h4M2 20h4M18 20h4M10 10h4v4h-4z',
-  jam: 'M2 16h20M4 16q8-10 16 0M8 12v4M16 12v4M5 20h3M16 20h3' };
+  jam: 'M2 16h20M4 16q8-10 16 0M8 12v4M16 12v4M5 20h3M16 20h3', kaiju: 'M3 13q9-11 18 0q-9 5-18 0M5 13q7 2 14 0M9 7V4M15 7V4M9 17l-1 4M15 17l1 4' };
 const tileOf = (k, n) => `<svg viewBox="0 0 24 24"><path d="${ICON[k] || ICON.prop}"/></svg><small>${n.toUpperCase()}</small>`;
-chips($('pickV'), [...Object.entries(VEHICLES).map(([k, v]) => [k, tileOf(k, v.name === 'Seaplane' ? 'Float' : v.name)]), ['jam', tileOf('jam', 'Bridge')]], 'v', null, 'tile');
+chips($('pickV'), [...Object.entries(VEHICLES).map(([k, v]) => [k, tileOf(k, v.name === 'Seaplane' ? 'Float' : v.name)]), ['jam', tileOf('jam', 'Bridge')], ['kaiju', tileOf('kaiju', 'Quahog')]], 'v', null, 'tile');
 $('moreBtn').onclick = () => { $('more').hidden = !$('more').hidden; $('moreBtn').classList.toggle('on', !$('more').hidden); };
 LANDMARKS.forEach(([n, la, lo], i) => SPAWNS.push({ id: 'lm' + i, label: '★ ' + n, lm: [la, lo] })); // every landmark is a starting point
 chips($('pickS'), SPAWNS.map(s => [s.id, s.label]), 's');
@@ -169,7 +171,7 @@ function setGoogle(on) {
   $('gattr').hidden = !g3dOn;
 }
 async function startGoogle() {
-  if (!$('optG3d').checked || !gkey || pick.v === 'jam') { setGoogle(false); return; } // the bridge mode uses its own detailed scenery
+  if (!$('optG3d').checked || !gkey || pick.v === 'jam' || pick.v === 'kaiju') { setGoogle(false); return; } // the bridge mode uses its own detailed scenery
   if (g3d && !g3d.failed && g3d.key === gkey) { setGoogle(true); return; }
   if (g3d) { g3d.dispose(); g3d = null; }
   try {
@@ -199,6 +201,8 @@ for (const [id, key] of [['bBoost', 'boost']]) {
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $(id).addEventListener(ev, () => { ctl.st[key] = false; $(id).classList.remove('on'); });
 }
 $('bHonk').onclick = () => { jam.honk(); hornSound(); };
+for (const a of ['stomp', 'chomp', 'spray']) $('b' + a[0].toUpperCase() + a.slice(1)).onclick = () => kaiju.act(a);
+addEventListener('keydown', e => { if (!kaijuOn) return; const k = { KeyJ: 'stomp', KeyK: 'chomp', KeyL: 'spray', Space: 'stomp' }[e.code]; if (k) kaiju.act(k); });
 $('bPoop').onclick = () => crit.poop(); addEventListener('keydown', e => { if (e.code === 'KeyP' && crit.active) crit.poop(); }); $('bAir').onclick = () => backToAir();
 $('bBrake').addEventListener('pointerdown', () => { ctl.st.brake = true; $('bBrake').classList.add('on'); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('bBrake').addEventListener(ev, () => { ctl.st.brake = false; $('bBrake').classList.remove('on'); });
@@ -243,11 +247,17 @@ function spawnFor(id, p) {
   }
   const [ap, end] = id.split('-'); return world.runwaySpawn(ap, end);
 }
-let jamOn = false, hintT = 0;
+let jamOn = false, kaijuOn = false, hintT = 0;
 // stick labels show for a few seconds at the start, then fade away
 function showHints() { for (const id of ['hl', 'hr']) { $(id).style.transition = 'none'; $(id).style.opacity = 1; } clearTimeout(hintT); hintT = setTimeout(() => { for (const id of ['hl', 'hr']) { $(id).style.transition = 'opacity 1s'; $(id).style.opacity = 0; } }, 5000); }
 function start(at) {
   townNow = undefined; gOff = 0; gT = 1; crit.stop(); delete document.body.dataset.crit;
+  kaijuOn = false; kaiju.stop(); blds.group.visible = true;
+  if (pick.v === 'kaiju') { // quahog mode: rise out of the river and wreck the city
+    if (model) { scene.remove(model.group); model = null; } if (engine) engine.set(0, 0, 0); jamOn = false; jam.stop(); mood(false);
+    kaijuOn = true; blds.group.visible = false; kaiju.start(); ctl.st.mode = 'hover'; document.body.dataset.kind = 'kaiju'; phys = null;
+    $('hl').textContent = 'Turn'; $('hr').textContent = 'Walk · Turn'; showHints(); camInit = true; $('crash').hidden = true; running = true; return;
+  }
   if (pick.v === 'jam') {
     if (model) { scene.remove(model.group); model = null; } if (engine) engine.set(0, 0, 0);
     jamOn = true; jam.start(); mood(true); fx.rearm(); ctl.st.mode = 'car'; document.body.dataset.kind = 'car'; phys = null;
@@ -282,7 +292,7 @@ $('fly').onclick = () => {
 };
 $('again').onclick = () => start();
 $('toMenu').onclick = () => openMenu();
-function openMenu() { crit.stop(); setGoogle(false); running = false; jamOn = false; jam.stop(); mood(false); if (engine) engine.set(0, 0, 0); mp.idle(); $('crash').hidden = true; $('menu').hidden = false; }
+function openMenu() { kaiju.stop(); kaijuOn = false; blds.group.visible = true; crit.stop(); setGoogle(false); running = false; jamOn = false; jam.stop(); mood(false); if (engine) engine.set(0, 0, 0); mp.idle(); $('crash').hidden = true; $('menu').hidden = false; }
 
 // ---------- camera
 let camInit = true; const tv = new THREE.Vector3(), lk = new THREE.Vector3(), fw = new THREE.Vector3(), cq = new THREE.Quaternion();
@@ -351,6 +361,11 @@ function frame() {
     lk.copy(car.position); lk.y += 1.2; cam.lookAt(lk);
     if (g3dOn) g3d.update(dt, car.position); else { blds.update(dt, car.position, 5); trees.update(car.position, 1e4); }
     townTick(dt, car.position); if (labels) labels.update(dt, car.position, 1e5, false);
+  } else if (running && kaijuOn) {
+    kaiju.step(dt, ctl.read(dt)); kaiju.camera(cam, dt, camInit); camInit = false;
+    trees.update(cam.position, 200);
+    if ((hudT += dt) > 0.1) { hudT = 0; miniMap(kaiju.pos, kaiju.hdg * 180 / Math.PI); $('kCount').textContent = kaiju.count; const m = kaiju.cash / 1e6; $('kCash').textContent = '$' + (m >= 1000 ? (m / 1000).toFixed(1) + 'B' : m.toFixed(m < 10 ? 1 : 0) + 'M'); }
+    townTick(dt, kaiju.pos); if (labels) labels.update(dt, kaiju.pos, 400);
   } else if (running && crit.active) {
     crit.step(dt, ctl.read(dt)); crit.camera(cam, dt, camInit); camInit = false;
     const agl = Math.max(2, cam.position.y - terrain.height(cam.position.x, cam.position.z));

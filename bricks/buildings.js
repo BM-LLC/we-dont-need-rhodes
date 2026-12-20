@@ -34,7 +34,8 @@ function facadeTexture(style) {
 const BRICK = [[168, 84, 62], [140, 74, 56], [190, 150, 110], [170, 166, 156], [214, 200, 172], [122, 64, 50]];
 const TOWER = [[214, 220, 228], [176, 186, 198], [200, 186, 160], [230, 230, 226]];
 
-export function createBuildings({ scene, terrain, base = 'data/b/' }) {
+export function createBuildings({ scene: parent, terrain, base = 'data/b/' }) {
+  const scene = new THREE.Group(); parent.add(scene); // one group, so a mode can hide every building at once
   let index = null; const pages = new Map(), cells = new Map(), queue = [];
   const wallMats = ['glass', 'brick', 'house'].map(st => new THREE.MeshBasicMaterial({ vertexColors: true, map: facadeTexture(st), side: THREE.DoubleSide }));
   // roofs show the satellite image of their own footprint
@@ -198,5 +199,5 @@ export function createBuildings({ scene, terrain, base = 'data/b/' }) {
     }
     return false;
   }
-  return { update, hit };
+  return { update, hit, group: scene };
 }
