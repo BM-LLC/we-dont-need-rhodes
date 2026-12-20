@@ -102,11 +102,11 @@ export function createCritter({ scene, terrain, blds }) {
         m.position.copy(st.pos); m.rotation.y = -st.hdg; return;
       }
       // car and boat
-      const boatMode = st.mode === 'boat', top = boatMode ? (boost ? 24 : 16) : (boost ? 42 : 28);
-      if (f > 0.05) st.speed += f * (boatMode ? 4 : 7) * dt; else if (f < -0.05) st.speed += f * (st.speed > 0 ? 14 : 4) * dt;
+      const boatMode = st.mode === 'boat', top = boatMode ? (boost ? 42 : 28) : (boost ? 42 : 28);
+      if (f > 0.05) st.speed += f * (boatMode ? 10 : 7) * dt; else if (f < -0.05) st.speed += f * (st.speed > 0 ? 14 : 4) * dt;
       else st.speed *= Math.exp(-dt * (boatMode ? 0.6 : 0.35));
       st.speed = clamp(st.speed, boatMode ? -4 : -7, top);
-      st.hdg += turn * (boatMode ? 0.7 : 0.9) * clamp(st.speed / 6, -1, 1) * dt;
+      st.hdg += turn * (boatMode ? 1.4 : 0.9) * clamp(st.speed / 5, -1, 1) * dt;
       nx = st.pos.x + F.x * st.speed * dt; nz = st.pos.z + F.z * st.speed * dt;
       if (boatMode) {
         if (!wet(nx, nz)) { st.pos.x = nx; st.pos.z = nz; st.pos.y = ground(nx, nz); st.speed = 0; set('walk'); return; } // ran aground: hop out onto the shore

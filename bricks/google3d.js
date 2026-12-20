@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const GEOID = -29;        // sea level sits ~29 m below the WGS84 ellipsoid around Rhode Island
 const RECENTER = 1500;    // re-anchor the tiles every 1.5 km so float precision stays good
 
-export async function createGoogle3D({ scene, renderer, camera, geo, key, onAttrib, onError, onReady }) {
+export async function createGoogle3D({ scene, renderer, camera, geo, key, hd = true, onAttrib, onError, onReady }) {
   const [{ TilesRenderer }, { GLTFExtensionsPlugin, UnloadTilesPlugin }, { GoogleCloudAuthPlugin }, { DRACOLoader }] = await Promise.all([
     import('3d-tiles-renderer/three'),
     import('3d-tiles-renderer/three/plugins'),
@@ -23,10 +23,11 @@ export async function createGoogle3D({ scene, renderer, camera, geo, key, onAttr
   tiles.registerPlugin(new UnloadTilesPlugin());
   // Sharp tiles near you, softer far away. Phones get a little less detail and memory than laptops.
   const phone = matchMedia('(pointer: coarse)').matches;
-  tiles.errorTarget = phone ? 12 : 8;
+  const setHD = on => { tiles.errorTarget = on ? (phone ? 7 : 5) : (phone ? 12 : 8); }; // HD: lower error = sharper tiles sooner
+  setHD(hd);
   tiles.lruCache.minSize = 600; tiles.lruCache.maxSize = phone ? 1600 : 2600;
   tiles.downloadQueue.maxJobsPerOrigin = 8;
-  tiles.lruCache.maxBytesSize = (phone ? 0.35 : 0.6) * 2 ** 30;
+  tiles.lruCache.maxBytesSize = (phone ? 0.4 : 0.7) * 2 ** 30;
 
   // holder turns the tiles' local frame (X west, Z north) into ours (X east, Z south)
   const holder = new THREE.Group(); holder.rotation.y = Math.PI; holder.add(tiles.group); scene.add(holder);
@@ -66,7 +67,7 @@ export async function createGoogle3D({ scene, renderer, camera, geo, key, onAttr
   let at = 0, last = '';
   const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3(); ray.firstHitOnly = true; ray.far = 8000;
   return {
-    tiles,
+    tiles, setHD,
     // height of Google's visible surface at (x, z), or null if nothing is loaded there yet
     groundAt(x, z) { if (failed || !holder.visible || !anchor) return null; from.set(x, 4000, z); ray.set(from, down); const h = ray.intersectObject(tiles.group, true); return h.length ? h[0].point.y : null; },
     get failed() { return failed; },

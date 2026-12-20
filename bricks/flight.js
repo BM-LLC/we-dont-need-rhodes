@@ -50,7 +50,7 @@ export class WingFlight {
     const tp = (c.pitch * p.pitchRate - 3.5 * (alpha - 0.03)) * eff;
     let tr = c.roll * p.rollRate * Math.min(1, eff);
     if (c.assist && Math.abs(c.roll) < 0.05) tr = -1.2 * this.bank * eff;
-    const ty = -(2.5 * beta + c.yaw * p.yawRate) * eff;
+    const ty = -(2.0 * beta + c.yaw * p.yawRate * 2.4) * Math.max(eff, 0.35); // stronger rudder, still bites when slow
     const k = Math.min(1, dt * 9);
     this.rate.x += (tp - this.rate.x) * k; this.rate.y += (ty - this.rate.y) * k; this.rate.z += (tr - this.rate.z) * k;
     om.set(this.rate.x, this.rate.y, -this.rate.z); const w = om.length();
@@ -75,7 +75,7 @@ export class WingFlight {
     const lift = this.liftUp;
     this.pitch += (c.pitch > 0.05 ? c.pitch * 0.35 * eff : -0.25) * dt;
     this.pitch = clamp(this.pitch, 0, 0.21);
-    const steer = (c.roll + c.yaw) * 0.7 * (V < 12 ? 1 : 12 / V);
+    const steer = (c.roll + c.yaw * 1.6) * 0.8 * (V < 12 ? 1 : 12 / V);
     this.heading += steer * dt * Math.min(1, V / 2 + 0.2);
     eu.set(this.pitch, -this.heading, 0); this.quat.setFromEuler(eu); this.axes();
     const hx = Math.sin(this.heading), hz = -Math.cos(this.heading);
@@ -111,7 +111,7 @@ export class HoverFlight {
     if (this.crashed) return;
     const p = this.p, v = this.vel;
     const k = Math.min(1, dt * p.tiltRate);
-    this.yr += (c.yaw * p.yawRate - this.yr) * Math.min(1, dt * 7);
+    this.yr += (c.yaw * p.yawRate * 1.6 - this.yr) * Math.min(1, dt * 10);
     const spd = Math.hypot(v.x, v.z), carve = p.coord ? Math.min(1, spd / 25) : 0;
     const bankT = c.side * p.tilt + (p.coord ? clamp(this.yr * spd * 0.012, -0.5, 0.5) : 0);
     this.tp += (-c.fwd * p.tilt - this.tp) * k; this.tr += (bankT - this.tr) * k;

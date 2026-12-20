@@ -1,23 +1,23 @@
 // RI Flight — main app: wires the bricks together.
 import * as THREE from 'three';
-import { makeGeo } from './bricks/geo.js?v=12192355';
-import { createTerrain } from './bricks/terrain.js?v=12192355';
-import { createWorld, LANDMARKS } from './bricks/world.js?v=12192355';
-import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12192355';
-import { WingFlight, HoverFlight } from './bricks/flight.js?v=12192355';
-import { createControls } from './bricks/controls.js?v=12192355';
-import { unlockAudio, createEngine, setEngineVolume, honk as hornSound } from './bricks/audio.js?v=12192355';
-import { createMusic } from './bricks/music.js?v=12192355';
-import { createMultiplayer } from './bricks/multiplayer.js?v=12192355';
-import { createBuildings } from './bricks/buildings.js?v=12192355';
-import { createTrees } from './bricks/trees.js?v=12192355';
-import { createJam } from './bricks/jam.js?v=12192355';
-import { createCritter } from './bricks/critter.js?v=12192355';
-import { createRoadLabels } from './bricks/roadlabels.js?v=12192355';
-import { createFX } from './bricks/fx.js?v=12192355';
-import { createGoogle3D } from './bricks/google3d.js?v=12192355';
-import { openNetRoom, newCode } from './bricks/netroom.js?v=12192355';
-import { GOOGLE_3D_KEY } from './config.js?v=12192355';
+import { makeGeo } from './bricks/geo.js?v=12200030';
+import { createTerrain } from './bricks/terrain.js?v=12200030';
+import { createWorld, LANDMARKS } from './bricks/world.js?v=12200030';
+import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12200030';
+import { WingFlight, HoverFlight } from './bricks/flight.js?v=12200030';
+import { createControls } from './bricks/controls.js?v=12200030';
+import { unlockAudio, createEngine, setEngineVolume, honk as hornSound } from './bricks/audio.js?v=12200030';
+import { createMusic } from './bricks/music.js?v=12200030';
+import { createMultiplayer } from './bricks/multiplayer.js?v=12200030';
+import { createBuildings } from './bricks/buildings.js?v=12200030';
+import { createTrees } from './bricks/trees.js?v=12200030';
+import { createJam } from './bricks/jam.js?v=12200030';
+import { createCritter } from './bricks/critter.js?v=12200030';
+import { createRoadLabels } from './bricks/roadlabels.js?v=12200030';
+import { createFX } from './bricks/fx.js?v=12200030';
+import { createGoogle3D } from './bricks/google3d.js?v=12200030';
+import { openNetRoom, newCode } from './bricks/netroom.js?v=12200030';
+import { GOOGLE_3D_KEY } from './config.js?v=12200030';
 
 const $ = id => document.getElementById(id);
 window.__started = true;
@@ -37,6 +37,7 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.tar
 
 // ---------- renderer and scene
 const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
+const hdOn = () => store.hd !== false; // HD: sharper screen (up to 2x) and sharper Google tiles
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const scene = new THREE.Scene(), sky = new THREE.Color(0xa9c9e4);
 scene.fog = new THREE.Fog(sky, 7000, 45000);
@@ -73,8 +74,8 @@ const jam = createJam({ scene, geo, world, terrain }); window.__jam = jam; // te
 const crit = createCritter({ scene, terrain, blds }); window.__crit = crit;
 // main-road name tags (fade in when low) and town-line cards
 let labels = null, towns = null, townT = 0, townNow;
-getJSON('data/roadlabels.json?v=12192355').then(d => { labels = createRoadLabels({ scene, data: d, terrain, camera: cam }); window.__labels = labels; }).catch(() => {});
-getJSON('data/towns.json?v=12192355').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
+getJSON('data/roadlabels.json?v=12200030').then(d => { labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; }).catch(() => {});
+getJSON('data/towns.json?v=12200030').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
 function inPoly(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 function townAt(x, z) { if (!towns) return null; for (const t of towns) for (const r of t.r) { const [x0, x1, z0, z1] = r.b; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && inPoly(r.p, x, z)) return t; } return null; }
 const STATE = { RI: 'Rhode Island', MA: 'Massachusetts', CT: 'Connecticut' };
@@ -158,6 +159,10 @@ if (store.g3dv !== 2) { store.g3d = true; store.g3dv = 2; try { save(); } catch 
 $('optG3d').checked = (siteKey || gkey) ? store.g3d !== false : false;
 if (!gkey) gkey = siteKey;
 let g3d = null, g3dOn = false, g3dShown = false, gOff = 0, gT = 0;
+$('optHD').checked = hdOn();
+function applyHD() { renderer.setPixelRatio(Math.min(devicePixelRatio, hdOn() ? 2 : 1.5)); resize(); if (g3d && g3d.setHD) g3d.setHD(hdOn()); }
+applyHD();
+$('optHD').onchange = () => { store.hd = $('optHD').checked; save(); applyHD(); };
 const gTerrain = { height: (x, z) => terrain.height(x, z) + gOff, water: (x, z) => terrain.water(x, z) }; // physics ground on Google's surface
 function setGoogle(on) {
   g3dOn = on && !!g3d && !g3d.failed;
@@ -169,7 +174,7 @@ async function startGoogle() {
   if (g3d && !g3d.failed && g3d.key === gkey) { setGoogle(true); return; }
   if (g3d) { g3d.dispose(); g3d = null; }
   try {
-    const me = await createGoogle3D({ scene, renderer, camera: cam, geo, key: gkey,
+    const me = await createGoogle3D({ scene, renderer, camera: cam, geo, key: gkey, hd: hdOn(),
       onAttrib: t => { $('gattrTxt').textContent = t.replace(/^\s*Google\s*[;,·]?\s*/i, ''); },
       onReady: () => setTimeout(() => { g3dShown = true; if (g3dOn) setGoogle(true); }, 2500),
       onError: t => { setGoogle(false); gNote('Google 3D off: ' + t, 15000); } });
