@@ -1,23 +1,23 @@
 // RI Flight — main app: wires the bricks together.
 import * as THREE from 'three';
-import { makeGeo } from './bricks/geo.js?v=12200030';
-import { createTerrain } from './bricks/terrain.js?v=12200030';
-import { createWorld, LANDMARKS } from './bricks/world.js?v=12200030';
-import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12200030';
-import { WingFlight, HoverFlight } from './bricks/flight.js?v=12200030';
-import { createControls } from './bricks/controls.js?v=12200030';
-import { unlockAudio, createEngine, setEngineVolume, honk as hornSound } from './bricks/audio.js?v=12200030';
-import { createMusic } from './bricks/music.js?v=12200030';
-import { createMultiplayer } from './bricks/multiplayer.js?v=12200030';
-import { createBuildings } from './bricks/buildings.js?v=12200030';
-import { createTrees } from './bricks/trees.js?v=12200030';
-import { createJam } from './bricks/jam.js?v=12200030';
-import { createCritter } from './bricks/critter.js?v=12200030';
-import { createRoadLabels } from './bricks/roadlabels.js?v=12200030';
-import { createFX } from './bricks/fx.js?v=12200030';
-import { createGoogle3D } from './bricks/google3d.js?v=12200030';
-import { openNetRoom, newCode } from './bricks/netroom.js?v=12200030';
-import { GOOGLE_3D_KEY } from './config.js?v=12200030';
+import { makeGeo } from './bricks/geo.js?v=12200045';
+import { createTerrain } from './bricks/terrain.js?v=12200045';
+import { createWorld, LANDMARKS } from './bricks/world.js?v=12200045';
+import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12200045';
+import { WingFlight, HoverFlight } from './bricks/flight.js?v=12200045';
+import { createControls } from './bricks/controls.js?v=12200045';
+import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop } from './bricks/audio.js?v=12200045';
+import { createMusic } from './bricks/music.js?v=12200045';
+import { createMultiplayer } from './bricks/multiplayer.js?v=12200045';
+import { createBuildings } from './bricks/buildings.js?v=12200045';
+import { createTrees } from './bricks/trees.js?v=12200045';
+import { createJam } from './bricks/jam.js?v=12200045';
+import { createCritter } from './bricks/critter.js?v=12200045';
+import { createRoadLabels } from './bricks/roadlabels.js?v=12200045';
+import { createFX } from './bricks/fx.js?v=12200045';
+import { createGoogle3D } from './bricks/google3d.js?v=12200045';
+import { openNetRoom, newCode } from './bricks/netroom.js?v=12200045';
+import { GOOGLE_3D_KEY } from './config.js?v=12200045';
 
 const $ = id => document.getElementById(id);
 window.__started = true;
@@ -71,11 +71,11 @@ world.populate();
 const blds = createBuildings({ scene: mapRoot, terrain });
 const trees = await createTrees({ scene: mapRoot, terrain, geo, url: 'data/trees.png' });
 const jam = createJam({ scene, geo, world, terrain }); window.__jam = jam; // test hook
-const crit = createCritter({ scene, terrain, blds }); window.__crit = crit;
+const crit = createCritter({ scene, terrain, blds, sound: plop }); window.__crit = crit;
 // main-road name tags (fade in when low) and town-line cards
 let labels = null, towns = null, townT = 0, townNow;
-getJSON('data/roadlabels.json?v=12200030').then(d => { labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; }).catch(() => {});
-getJSON('data/towns.json?v=12200030').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
+getJSON('data/roadlabels.json?v=12200045').then(d => { labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; }).catch(() => {});
+getJSON('data/towns.json?v=12200045').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
 function inPoly(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 function townAt(x, z) { if (!towns) return null; for (const t of towns) for (const r of t.r) { const [x0, x1, z0, z1] = r.b; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && inPoly(r.p, x, z)) return t; } return null; }
 const STATE = { RI: 'Rhode Island', MA: 'Massachusetts', CT: 'Connecticut' };
@@ -87,9 +87,8 @@ function townTick(dt, pos) {
 }
 window.__townAt = townAt; // test hook
 window.__crashNow = () => { if (phys && running) phys.crashed = 'Test crash'; }; // test hook
-const CRIT = { bird: ['Height · Turn', 'Speed · Turn', 'Gull · hold left stick down to land'], walk: ['Turn', 'Walk · Turn', 'On foot'], drive: ['Turn', 'Gas · Steer', 'Car'], boat: ['Turn', 'Throttle · Steer', 'Boat'] };
-crit.onMode(m => { document.body.dataset.crit = m; const t = CRIT[m]; $('hl').textContent = t[0]; $('hr').textContent = t[1]; $('critTag').textContent = t[2]; showHints();
-  $('bCar').querySelector('path').setAttribute('d', m === 'drive' ? 'M12 3.5a2 2 0 1 0 0 4 2 2 0 1 0 0-4M12 8v6M8 10.5h8M12 14l-3 6M12 14l3 6' : 'M3 15l2-5h14l2 5v3H3zM6 18v2M18 18v2M7 10l1.5-3h7L17 10'); });
+const CRIT = { bird: ['Height · Turn', 'Speed · Turn', 'Gull'], boat: ['Turn', 'Throttle · Steer', 'Boat'] };
+crit.onMode(m => { document.body.dataset.crit = m; const t = CRIT[m]; $('hl').textContent = t[0]; $('hr').textContent = t[1]; $('critTag').textContent = t[2]; showHints(); });
 function goCritter(at, hdg) { // after a crash: poof into a low-flying gull
   ctl.st.mode = 'hover'; document.body.dataset.kind = 'critter'; if (engine) engine.set(0, 0, 0); camInit = true; crit.start(at, hdg);
 }
@@ -200,7 +199,7 @@ for (const [id, key] of [['bBoost', 'boost']]) {
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $(id).addEventListener(ev, () => { ctl.st[key] = false; $(id).classList.remove('on'); });
 }
 $('bHonk').onclick = () => { jam.honk(); hornSound(); };
-$('bCar').onclick = () => crit.toggleCar(); $('bAir').onclick = () => backToAir();
+$('bPoop').onclick = () => crit.poop(); addEventListener('keydown', e => { if (e.code === 'KeyP' && crit.active) crit.poop(); }); $('bAir').onclick = () => backToAir();
 $('bBrake').addEventListener('pointerdown', () => { ctl.st.brake = true; $('bBrake').classList.add('on'); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('bBrake').addEventListener(ev, () => { ctl.st.brake = false; $('bBrake').classList.remove('on'); });
 $('turnOk').onclick = () => document.body.classList.add('noturn');

@@ -31,6 +31,22 @@ export function honk() {
     ws.connect(bp).connect(lp).connect(out);
   } catch (e) {}
 }
+// gull drop: a little falling whistle ('drop'), then a wet splat when it lands ('splat')
+export function plop(kind = 'drop', vol = 1) {
+  if (!ctx) return;
+  try {
+    const t = ctx.currentTime, out = ctx.createGain(); out.connect(engBus || ctx.destination);
+    if (kind === 'drop') {
+      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(1400, t); o.frequency.exponentialRampToValueAtTime(380, t + 0.5);
+      out.gain.setValueAtTime(0.0001, t); out.gain.exponentialRampToValueAtTime(0.12 * vol, t + 0.03); out.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      o.connect(out); o.start(t); o.stop(t + 0.6);
+    } else {
+      const n = ctx.sampleRate * 0.25, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+      const src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(); src.buffer = b; lp.type = 'lowpass'; lp.frequency.setValueAtTime(1800, t); lp.frequency.exponentialRampToValueAtTime(300, t + 0.2);
+      out.gain.value = 0.5 * vol; src.connect(lp).connect(out); src.start(t);
+    }
+  } catch (e) {}
+}
 // call from a tap; returns at once and never blocks the game
 export function unlockAudio() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
