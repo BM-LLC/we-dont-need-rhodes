@@ -1,24 +1,25 @@
 // RI Flight — main app: wires the bricks together.
 import * as THREE from 'three';
-import { makeGeo } from './bricks/geo.js?v=12200105';
-import { createTerrain } from './bricks/terrain.js?v=12200105';
-import { createWorld, LANDMARKS } from './bricks/world.js?v=12200105';
-import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12200105';
-import { WingFlight, HoverFlight } from './bricks/flight.js?v=12200105';
-import { createControls } from './bricks/controls.js?v=12200105';
-import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12200105';
-import { createMusic } from './bricks/music.js?v=12200105';
-import { createMultiplayer } from './bricks/multiplayer.js?v=12200105';
-import { createBuildings } from './bricks/buildings.js?v=12200105';
-import { createTrees } from './bricks/trees.js?v=12200105';
-import { createJam } from './bricks/jam.js?v=12200105';
-import { createCritter } from './bricks/critter.js?v=12200105';
-import { createKaiju } from './bricks/kaiju.js?v=12200105';
-import { createRoadLabels } from './bricks/roadlabels.js?v=12200105';
-import { createFX } from './bricks/fx.js?v=12200105';
-import { createGoogle3D } from './bricks/google3d.js?v=12200105';
-import { openNetRoom, newCode } from './bricks/netroom.js?v=12200105';
-import { GOOGLE_3D_KEY } from './config.js?v=12200105';
+import { makeGeo } from './bricks/geo.js?v=12202140';
+import { createTerrain } from './bricks/terrain.js?v=12202140';
+import { createWorld, LANDMARKS } from './bricks/world.js?v=12202140';
+import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12202140';
+import { WingFlight, HoverFlight } from './bricks/flight.js?v=12202140';
+import { createControls } from './bricks/controls.js?v=12202140';
+import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12202140';
+import { createMusic } from './bricks/music.js?v=12202140';
+import { createMultiplayer } from './bricks/multiplayer.js?v=12202140';
+import { createBuildings } from './bricks/buildings.js?v=12202140';
+import { createTrees } from './bricks/trees.js?v=12202140';
+import { createJam } from './bricks/jam.js?v=12202140';
+import { createCritter } from './bricks/critter.js?v=12202140';
+import { createKaiju } from './bricks/kaiju.js?v=12202140';
+import { createGeocoder } from './bricks/geocode.js?v=12202140';
+import { createRoadLabels } from './bricks/roadlabels.js?v=12202140';
+import { createFX } from './bricks/fx.js?v=12202140';
+import { createGoogle3D } from './bricks/google3d.js?v=12202140';
+import { openNetRoom, newCode } from './bricks/netroom.js?v=12202140';
+import { GOOGLE_3D_KEY } from './config.js?v=12202140';
 
 const $ = id => document.getElementById(id);
 window.__started = true;
@@ -75,9 +76,9 @@ const jam = createJam({ scene, geo, world, terrain }); window.__jam = jam; // te
 const crit = createCritter({ scene, terrain, blds, sound: plop });
 const kaiju = createKaiju({ scene, terrain, geo, fx, sound: kaijuSfx }); window.__kaiju = kaiju; window.__crit = crit;
 // main-road name tags (fade in when low) and town-line cards
-let labels = null, towns = null, townT = 0, townNow;
-getJSON('data/roadlabels.json?v=12200105').then(d => { labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; }).catch(() => {});
-getJSON('data/towns.json?v=12200105').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
+let labels = null, roadData = null, towns = null, townT = 0, townNow;
+getJSON('data/roadlabels.json?v=12202140').then(d => { roadData = d; labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; }).catch(() => {});
+getJSON('data/towns.json?v=12202140').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
 function inPoly(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 function townAt(x, z) { if (!towns) return null; for (const t of towns) for (const r of t.r) { const [x0, x1, z0, z1] = r.b; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && inPoly(r.p, x, z)) return t; } return null; }
 const STATE = { RI: 'Rhode Island', MA: 'Massachusetts', CT: 'Connecticut' };
@@ -137,7 +138,32 @@ const tileOf = (k, n) => `<svg viewBox="0 0 24 24"><path d="${ICON[k] || ICON.pr
 chips($('pickV'), [...Object.entries(VEHICLES).map(([k, v]) => [k, tileOf(k, v.name === 'Seaplane' ? 'Float' : v.name)]), ['jam', tileOf('jam', 'Bridge')], ['kaiju', tileOf('kaiju', 'Quahog')]], 'v', null, 'tile');
 $('moreBtn').onclick = () => { $('more').hidden = !$('more').hidden; $('moreBtn').classList.toggle('on', !$('more').hidden); };
 LANDMARKS.forEach(([n, la, lo], i) => SPAWNS.push({ id: 'lm' + i, label: '★ ' + n, lm: [la, lo] })); // every landmark is a starting point
-chips($('pickS'), SPAWNS.map(s => [s.id, s.label]), 's');
+// start spot: one compact dropdown (start points, airports, landmarks, last address) plus an address box
+const AIRPORT_IDS = new Set(['PVD-05', 'OQU-34', 'UUU-22', 'WST-25', 'BID-28', 'SFZ-33', 'EWB-23']);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function fillStarts() {
+  const grp = (label, list) => list.length ? `<optgroup label="${label}">${list.map(s => `<option value="${s.id}">${esc(s.label)}</option>`).join('')}</optgroup>` : '';
+  const addr = store.addr ? [{ id: 'addr', label: '📍 ' + store.addr.label }] : [];
+  $('pickS').innerHTML = grp('Address', addr) + grp('Start', SPAWNS.filter(s => s.air)) + grp('Airports', SPAWNS.filter(s => AIRPORT_IDS.has(s.id))) + grp('Landmarks', SPAWNS.filter(s => s.lm).map(s => ({ id: s.id, label: s.label.replace(/^★ /, '') })));
+  if (pick.s === 'addr' && !store.addr) pick.s = 'bay';
+  $('pickS').value = pick.s; if ($('pickS').value !== pick.s) { pick.s = 'bay'; $('pickS').value = 'bay'; }
+}
+fillStarts();
+$('pickS').onchange = () => { pick.s = $('pickS').value; };
+let geocoder = null;
+async function findAddress() {
+  const box = $('addr'), q = box.value.trim(); if (!q) { box.focus(); return; }
+  box.blur(); box.classList.remove('bad', 'ok'); box.classList.add('busy'); $('addrGo').disabled = true;
+  if (!geocoder) geocoder = createGeocoder({ meta, geo, towns: (towns || []).map(t => ({ n: t.n, s: t.s, r: t.r.map(o => o.p) })), streets: roadData,
+    places: LANDMARKS.map(([n, la, lo]) => ({ name: n.split(' · ')[0], lat: la, lon: lo })) });
+  let r = null; try { r = await geocoder.find(q); } catch (e) {}
+  box.classList.remove('busy'); $('addrGo').disabled = false;
+  if (!r || r.none || r.outside) { box.classList.add('bad'); box.value = ''; box.placeholder = r && r.outside ? 'Outside the map' : 'Not found'; return; }
+  store.addr = { lat: r.lat, lon: r.lon, label: (r.approx ? '≈ ' : '') + (r.label || q).slice(0, 40) }; store.s = pick.s = 'addr'; save();
+  fillStarts(); box.classList.add('ok'); box.value = ''; box.placeholder = 'Address';
+}
+$('addrGo').onclick = findAddress;
+$('addr').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); findAddress(); } });
 chips($('pickSens'), [['soft', 'Soft'], ['normal', 'Normal'], ['sharp', 'Sharp']], 'sens', () => { ctl.st.sens = pick.sens; store.sens = pick.sens; save(); });
 $('optInvert').checked = !!store.invert; $('optAssist').checked = store.assist !== false;
 $('callsign').value = store.name || '';
@@ -234,9 +260,10 @@ $('mpJoin').onclick = () => (net && net.host ? leaveNet() : goNet(false));
 // ---------- flying
 let veh = null, phys = null, model = null, engine = null, running = false;
 function spawnFor(id, p) {
-  const s = SPAWNS.find(q => q.id === id) || SPAWNS[0];
-  if (s.lm) { // start in the air a little south of the landmark, facing it
-    const c = geo.toWorld(s.lm[0], s.lm[1]), wing = p.kind === 'wing', back = wing ? 1400 : p.sound === 'drone' ? 120 : 400;
+  const s = SPAWNS.find(q => q.id === id) || (id === 'addr' && store.addr ? {} : SPAWNS[0]);
+  const lm = id === 'addr' && store.addr ? [store.addr.lat, store.addr.lon] : s.lm;
+  if (lm) { // start in the air a little south of the landmark or address, facing it
+    const c = geo.toWorld(lm[0], lm[1]), wing = p.kind === 'wing', back = wing ? 1400 : p.sound === 'drone' ? 120 : 400;
     const x = c.x, z = c.z + back, gh = Math.max(terrain.height(x, z), terrain.height(c.x, c.z), 0);
     return { x, z, y: gh + (wing ? 260 : p.sound === 'drone' ? 40 : 90), hdg: 0, ground: false, speed: wing ? p.vref * 1.7 : 0 };
   }
