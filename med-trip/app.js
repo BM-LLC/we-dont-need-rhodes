@@ -1,18 +1,18 @@
-import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=17";
-import { phrases, sheets, quizzes } from "./trip/data.js?v=17";
+import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=18";
+import { phrases, sheets, quizzes } from "./trip/data.js?v=18";
 import { clock, dateShort, dayName, gapText } from "./bricks/time.js";
 import { countdown, stopAll, bigText } from "./bricks/countdown.js";
 import { track } from "./bricks/schedule.js";
-import { runQuiz, best, totals } from "./bricks/quiz.js?v=17";
-import { unlock, say, playClip } from "./bricks/sound.js?v=17";
-import { clipId } from "./bricks/clips.js?v=17";
+import { runQuiz, best, totals } from "./bricks/quiz.js?v=18";
+import { unlock, say, playClip } from "./bricks/sound.js?v=18";
+import { clipId } from "./bricks/clips.js?v=18";
 import { lockTouch } from "./bricks/touch.js?v=5";
-import { plan, hm } from "./bricks/freetime.js?v=17";
-import { explore } from "./trip/explore.js?v=17";
-import { langs, local, dayTalk } from "./trip/talk.js?v=17";
-import { spots, daySpots, mapsUrl } from "./trip/spots.js?v=17";
-import { kind, pool } from "./trip/kind.js?v=17";
-import { bubble, stopBubble, mix } from "./bricks/bubble.js?v=17";
+import { plan, hm } from "./bricks/freetime.js?v=18";
+import { explore } from "./trip/explore.js?v=18";
+import { langs, local, dayTalk } from "./trip/talk.js?v=18";
+import { spots, daySpots, mapsUrl } from "./trip/spots.js?v=18";
+import { kind, pool } from "./trip/kind.js?v=18";
+import { bubble, stopBubble, mix } from "./bricks/bubble.js?v=18";
 
 const $ = s => document.querySelector(s);
 const LT = trip.localTz;
@@ -148,7 +148,7 @@ function renderDay() {
 
   $("#main").innerHTML = `
     <section class="hero${d.photo ? " has-photo" : ""}">
-      ${d.photo ? `<div class="pic"><img src="${esc(d.photo.src)}" alt="${esc(d.photo.alt)}" width="1600" height="893" decoding="async"><span class="by">Art by ${esc(d.photo.by)}</span></div>` : seaArt()}
+      ${d.photo ? `<div class="pic" data-stamp="${esc(d.short.toUpperCase().replace(" ", "\n"))}\n${esc(d.country.toUpperCase())}"><img src="${esc(d.photo.src)}" alt="${esc(d.photo.alt)}" width="1600" height="893" decoding="async"><span class="by">Art by ${esc(d.photo.by)}</span></div>` : seaArt()}
       <div class="heroin">
         <p class="where">${esc(d.dow)} ${esc(d.short)} · ${esc(d.country)}</p>
         <h1>${esc(d.place)}</h1>

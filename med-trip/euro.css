@@ -1,0 +1,85 @@
+/* Euro theme: Mediterranean palette, serif titles, postcard details. Loaded after the base styles. */
+:root{
+  --cream:light-dark(#f6efe3,#0f1d28);--bg:var(--cream);--card:light-dark(#fffdf8,#172a38);
+  --ink:light-dark(#1c2b36,#f1e9dc);--soft:light-dark(#6b6358,#b9ad9c);--line:light-dark(#e8dcc8,#25394a);
+  --sea:light-dark(#1f5f8b,#5aa2cf);--deep:#13324a;--sun:#f2c14e;--coral:#c8553d;--olive:#7a8b52;
+  --tile:light-dark(#eef3f6,#1d3446);--lemon:light-dark(#fbefc9,#3a3118)
+}
+body{font-family:Manrope,system-ui,sans-serif;letter-spacing:.005em}
+h1,h2,h3,.big,.brand,.band h1,.hero h1,.qq{font-family:"DM Serif Display",Georgia,serif;font-weight:400;letter-spacing:0}
+.cd,.score,.qscore,.clocks b,.dt b{font-family:Manrope,system-ui,sans-serif;font-weight:800}
+
+/* Header and day strip: cream, quiet, frosted */
+header{background:color-mix(in srgb,var(--cream) 88%,transparent);color:var(--ink);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{font-size:24px;font-style:italic}
+#who{background:light-dark(#ebe1cf,#1f3344)}
+#who button{color:var(--soft)}#who button.on{background:var(--deep);color:#fff}
+#help{background:light-dark(#ebe1cf,#1f3344);color:var(--ink)}
+#days{background:var(--cream);padding:10px 16px 12px;gap:8px;border-bottom:1px solid var(--line)}
+#days button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px #0000000d}
+#days button span{color:var(--soft);opacity:1}
+#days button.on{background:var(--coral);color:#fff;border-color:var(--coral)}#days button.on span{color:#fff}
+
+/* Hero: the port art as a postcard, title on deep sea */
+.hero{background:linear-gradient(180deg,#1f5f8b,#13324a)}
+.has-photo{background:var(--deep)}
+.pic{overflow:hidden}
+.pic::after{content:"";position:absolute;inset:auto 0 0 0;height:38%;background:linear-gradient(180deg,transparent,#13324a);pointer-events:none}
+.pic[data-stamp]::before{content:attr(data-stamp);position:absolute;z-index:2;top:12px;right:12px;width:62px;height:62px;border-radius:50%;border:2px dashed #fffdf8d9;color:#fffdf8;display:grid;place-items:center;text-align:center;font:800 11px/1.1 Manrope,sans-serif;letter-spacing:.08em;text-transform:uppercase;transform:rotate(-12deg);background:#13324a66;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);padding:6px;white-space:pre-line}
+.pic .by{z-index:2;background:#13324a99;border-radius:999px;padding:2px 8px}
+.has-photo .heroin{padding:6px 20px 22px;margin-top:-6px}
+.where{text-transform:uppercase;letter-spacing:.14em;font-size:12px;font-weight:700;opacity:.8}
+.hero h1{font-size:clamp(40px,11vw,60px);margin:2px 0 8px;line-height:1}
+.lab{font-size:14px;text-transform:uppercase;letter-spacing:.1em;opacity:.85}
+.waves path:nth-child(1){fill:#2b75a6}.waves path:nth-child(2){fill:var(--cream)}
+.boat circle[r="34"]{fill:var(--sun)}
+
+/* Kind words: a handwritten-feel postcard note */
+.kind{background:var(--lemon);color:var(--ink);border:1px solid color-mix(in srgb,var(--sun) 50%,transparent);border-radius:22px 22px 22px 6px;box-shadow:0 6px 18px #7a5a1014;margin:16px 16px 0 54px}
+.kind p{font-family:"DM Serif Display",Georgia,serif;font-style:italic;font-size:19px;line-height:1.3}
+.kind::before{background-color:var(--deep);box-shadow:0 0 0 3px var(--cream)}
+
+/* New Year band */
+.nye{background:linear-gradient(90deg,#c8553d,#d9774f);margin:14px 16px 0;border-radius:20px;box-shadow:0 8px 20px #c8553d33}
+.nye p{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:20px}
+
+/* Cards */
+.grid{gap:16px;padding:18px 16px}
+.card{background:var(--card);border-radius:22px;padding:18px 20px;box-shadow:0 1px 0 var(--line),0 10px 30px light-dark(#5a3f1a12,#00000040);border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.card h2{font-family:Manrope,sans-serif;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.14em;color:var(--coral);margin-bottom:10px}
+.card h2::before{content:"";width:18px;height:2px;background:currentColor;border-radius:2px;opacity:.7}
+.big{font-size:26px;line-height:1.15}
+.pill{background:light-dark(#f6e3b0,#4a3d1a);color:light-dark(#5a4100,#f6e3b0)}
+.card .tip{background:light-dark(#efe4d2,#25394a);color:var(--ink)}
+.win li,.spots li,.bar,.seg,.chips button,.qb{background:var(--tile)}
+.win li{border-left:3px solid var(--sea)}
+.bar i{background:linear-gradient(90deg,var(--sea),#3f86b5)}
+.seg button.on,.chips button.on{background:var(--deep);color:#fff}
+.say button{background:var(--lemon);border:1px solid color-mix(in srgb,var(--sun) 40%,transparent)}
+.say button.on{background:var(--sun);outline:2px solid var(--coral);color:#2a1d00}
+.map{background:var(--deep)}
+.go{background:var(--coral);border-radius:999px;letter-spacing:.02em}
+.go.ghost2{background:var(--deep)}
+.arrow{background:var(--coral)}
+.clocks div{background:var(--tile);border-radius:14px;padding:8px 10px}
+
+/* Page bands (Trip, Quiz, Help): deep sea with a faint tile pattern */
+.band{background:
+  radial-gradient(circle at 0 0,#ffffff10 0 12px,transparent 13px) 0 0/28px 28px,
+  radial-gradient(circle at 14px 14px,#ffffff0c 0 5px,transparent 6px) 0 0/28px 28px,
+  linear-gradient(160deg,#1f5f8b,#13324a);padding:26px 20px}
+.band h1{font-size:clamp(36px,9vw,54px)}
+.go.ghost{background:#fffdf826;border:1px solid #fffdf855}
+.list button{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 6px 18px light-dark(#5a3f1a0f,#0000003a)}
+.dt{background:var(--coral);border-radius:14px}
+.tx b{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:20px}
+.tx .tr{color:var(--sea)}
+.qcard span{background:light-dark(#f6e3b0,#4a3d1a);color:light-dark(#5a4100,#f6e3b0)}
+.qb.right{background:var(--olive)}.qb.wrong{background:var(--coral)}
+.qscore{color:var(--coral)}
+.back{background:var(--deep)!important;border-radius:999px}
+#pop{background:var(--deep);color:#fffdf8}
+
+/* Bottom tabs: frosted cream */
+#tabs{background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+#tabs button.on{color:var(--coral);background:light-dark(#f6e8dc,#2a2420)}
