@@ -3,9 +3,9 @@ import { phrases, sheets, quizzes } from "./trip/data.js";
 import { clock, dateShort, dayName, gapText } from "./bricks/time.js";
 import { countdown, stopAll, bigText } from "./bricks/countdown.js";
 import { track } from "./bricks/schedule.js";
-import { runQuiz, best, totals } from "./bricks/quiz.js";
-import { unlock, say } from "./bricks/sound.js";
-import { lockTouch } from "./bricks/touch.js?v=4";
+import { runQuiz, best, totals } from "./bricks/quiz.js?v=5";
+import { unlock, say } from "./bricks/sound.js?v=5";
+import { lockTouch } from "./bricks/touch.js?v=5";
 
 const $ = s => document.querySelector(s);
 const LT = trip.localTz;
@@ -53,13 +53,29 @@ function render() {
   tickClocks();
 }
 
+let daysBuilt = false;
+function pickDay(id) { if (!id || id === S.day) return; S.day = id; render(); }
 function renderDays() {
   const el = $("#days");
-  el.innerHTML = days.map(d => `<button data-day="${d.id}" class="${d.id === S.day ? "on" : ""}"><b>${d.short}</b><span>${esc(d.place)}</span></button>`).join("");
-  el.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.day = b.dataset.day; render(); };
+  if (!daysBuilt) {
+    el.innerHTML = days.map(d => `<button data-day="${d.id}"><b>${d.short}</b><span>${esc(d.place)}</span></button>`).join("");
+    // A tap is a press and release that barely moves; a swipe just scrolls.
+    let down = null;
+    el.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY, b: e.target.closest("button"), t: Date.now() }; });
+    el.addEventListener("pointerup", e => {
+      const d = down; down = null;
+      if (!d || !d.b || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return;
+      lastTap = Date.now(); pickDay(d.b.dataset.day);
+    });
+    el.addEventListener("pointercancel", () => { down = null; });
+    el.addEventListener("click", e => { if (Date.now() - lastTap < 600) return; pickDay(e.target.closest("button")?.dataset.day); });
+    daysBuilt = true;
+  }
+  el.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.day === S.day));
   const on = el.querySelector(".on");
   if (on) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
 }
+let lastTap = 0;
 
 const tip = (text) => `<button class="tip" data-tip="${esc(text)}" aria-label="What is this?">?</button>`;
 
