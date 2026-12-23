@@ -80,7 +80,7 @@ export const days = [
     phrases: "france", quiz: "sete", sheet: "sete"
   },
   {
-    id: "dec30", date: "2026-12-30", dow: "Wed", short: "Dec 30", place: "Marseille", country: "France",
+    id: "dec30", photo: { src: "img/marseille.jpg", alt: "Marseille, France", by: "Davey" }, date: "2026-12-30", dow: "Wed", short: "Dec 30", place: "Marseille", country: "France",
     kind: "port",
     port: { arrive: "2026-12-30T07:30:00+01:00", sails: "2026-12-30T18:00:00+01:00" },
     hero: { label: "Ship sails", at: "2026-12-30T18:00:00+01:00" },
@@ -92,7 +92,7 @@ export const days = [
     phrases: "france", quiz: "marseille", sheet: "marseille"
   },
   {
-    id: "dec31", date: "2026-12-31", dow: "Thu", short: "Dec 31", place: "Villefranche", country: "France",
+    id: "dec31", photo: { src: "img/monte-carlo.jpg", alt: "Monte Carlo, Monaco", by: "Davey" }, date: "2026-12-31", dow: "Thu", short: "Dec 31", place: "Villefranche", country: "France",
     kind: "port",
     port: { arrive: "2026-12-31T08:00:00+01:00", sails: "2026-12-31T20:00:00+01:00" },
     hero: { label: "Ship sails", at: "2026-12-31T20:00:00+01:00" },
