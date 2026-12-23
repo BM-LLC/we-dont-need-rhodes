@@ -31,6 +31,25 @@ function tone(freq, start, dur, type = "sine", vol = 0.18) {
 export const ding = () => { unlock(); tone(880, 0, 0.25); tone(1320, 0.1, 0.35); };
 export const buzz = () => { unlock(); tone(180, 0, 0.3, "square", 0.08); };
 export const fanfare = () => { unlock(); [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.4, "triangle")); };
+// Play a recorded clip through Web Audio (sounds even on silent). Falls back to the phone's voice.
+const bufs = new Map(); let cur;
+function decode(ab) {
+  return new Promise((ok, no) => { try { const r = ctx.decodeAudioData(ab, ok, no); if (r?.then) r.then(ok, no); } catch (e) { no(e); } });
+}
+export async function playClip(url, text, lang) {
+  unlock();
+  try {
+    if (!ctx) throw 0;
+    let b = bufs.get(url);
+    if (!b) { const r = await fetch(url); if (!r.ok) throw 0; b = await decode(await r.arrayBuffer()); bufs.set(url, b); }
+    if (ctx.state !== "running") await ctx.resume?.();
+    try { cur?.stop(); } catch {}
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    g.gain.value = 1; src.buffer = b; src.connect(g); g.connect(ctx.destination);
+    src.onended = () => { try { src.disconnect(); g.disconnect(); } catch {} if (cur === src) cur = null; };
+    src.start(); cur = src;
+  } catch { if (text) say(text, lang); }
+}
 // Speak a phrase in its language, if the phone has a voice for it.
 export function say(text, lang) {
   unlock();

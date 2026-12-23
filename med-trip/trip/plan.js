@@ -1,5 +1,5 @@
 // Turns trip data into each person's day and calendar events.
-import { days, trip } from "./data.js?v=15";
+import { days, trip } from "./data.js?v=16";
 import { addMin } from "../bricks/time.js";
 import { freeWindows } from "../bricks/schedule.js";
 

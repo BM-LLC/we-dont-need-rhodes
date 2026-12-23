@@ -1,17 +1,18 @@
-import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=15";
-import { phrases, sheets, quizzes } from "./trip/data.js?v=15";
+import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=16";
+import { phrases, sheets, quizzes } from "./trip/data.js?v=16";
 import { clock, dateShort, dayName, gapText } from "./bricks/time.js";
 import { countdown, stopAll, bigText } from "./bricks/countdown.js";
 import { track } from "./bricks/schedule.js";
-import { runQuiz, best, totals } from "./bricks/quiz.js?v=5";
-import { unlock, say } from "./bricks/sound.js?v=5";
+import { runQuiz, best, totals } from "./bricks/quiz.js?v=16";
+import { unlock, say, playClip } from "./bricks/sound.js?v=16";
+import { clipId } from "./bricks/clips.js?v=16";
 import { lockTouch } from "./bricks/touch.js?v=5";
-import { plan, hm } from "./bricks/freetime.js?v=15";
-import { explore } from "./trip/explore.js?v=15";
-import { langs, local, dayTalk } from "./trip/talk.js?v=15";
-import { spots, daySpots, mapsUrl } from "./trip/spots.js?v=15";
-import { kind, pool } from "./trip/kind.js?v=15";
-import { bubble, stopBubble, mix } from "./bricks/bubble.js?v=15";
+import { plan, hm } from "./bricks/freetime.js?v=16";
+import { explore } from "./trip/explore.js?v=16";
+import { langs, local, dayTalk } from "./trip/talk.js?v=16";
+import { spots, daySpots, mapsUrl } from "./trip/spots.js?v=16";
+import { kind, pool } from "./trip/kind.js?v=16";
+import { bubble, stopBubble, mix } from "./bricks/bubble.js?v=16";
 
 const $ = s => document.querySelector(s);
 const LT = trip.localTz;
@@ -308,7 +309,7 @@ function renderHelp() {
 
 function bindCommon() {
   const m = $("#main");
-  m.querySelectorAll("[data-say]").forEach(b => b.onclick = () => say(b.dataset.say, b.dataset.lang));
+  m.querySelectorAll("[data-say]").forEach(b => b.onclick = () => playClip(`audio/${clipId(b.dataset.say, b.dataset.lang)}.mp3`, b.dataset.say, b.dataset.lang));
   m.querySelectorAll("#cats [data-cat]").forEach(b => b.onclick = () => { S.cat = b.dataset.cat; const y = scrollY; render(); scrollTo(0, y); });
   m.querySelectorAll("#mode [data-mode]").forEach(b => b.onclick = () => { S.mode = b.dataset.mode; put("trip-mode", S.mode); render(); });
   m.querySelectorAll("[data-quiz]").forEach(b => b.onclick = () => openQuiz(b.dataset.quiz));

@@ -1,5 +1,5 @@
 // Phrases for getting around, by language, plus local words per port.
-// Each line: [local words, English]. Tap to hear (device voice).
+// Each line: [local words, English]. Tap to hear (recorded clips in audio/, made by tools/list-phrases.mjs + a TTS script).
 const es = {
   lang: "es-ES", tl: "es", name: "Spanish",
   cats: {
