@@ -1,15 +1,17 @@
-import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=14";
-import { phrases, sheets, quizzes } from "./trip/data.js?v=14";
+import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=15";
+import { phrases, sheets, quizzes } from "./trip/data.js?v=15";
 import { clock, dateShort, dayName, gapText } from "./bricks/time.js";
 import { countdown, stopAll, bigText } from "./bricks/countdown.js";
 import { track } from "./bricks/schedule.js";
 import { runQuiz, best, totals } from "./bricks/quiz.js?v=5";
 import { unlock, say } from "./bricks/sound.js?v=5";
 import { lockTouch } from "./bricks/touch.js?v=5";
-import { plan, hm } from "./bricks/freetime.js?v=14";
-import { explore } from "./trip/explore.js?v=14";
-import { langs, local, dayTalk } from "./trip/talk.js?v=14";
-import { spots, daySpots, mapsUrl } from "./trip/spots.js?v=14";
+import { plan, hm } from "./bricks/freetime.js?v=15";
+import { explore } from "./trip/explore.js?v=15";
+import { langs, local, dayTalk } from "./trip/talk.js?v=15";
+import { spots, daySpots, mapsUrl } from "./trip/spots.js?v=15";
+import { kind, pool } from "./trip/kind.js?v=15";
+import { bubble, stopBubble, mix } from "./bricks/bubble.js?v=15";
 
 const $ = s => document.querySelector(s);
 const LT = trip.localTz;
@@ -49,6 +51,7 @@ function renderShell() {
 
 function render() {
   stopAll();
+  stopBubble();
   $("#days").hidden = S.tab !== "today";
   if (S.tab === "today") { renderDays(); renderDay(); }
   if (S.tab === "trip") renderTrip();
@@ -137,8 +140,6 @@ function renderDay() {
 
   cards.push(`<section class="card"><h2>Back home</h2><div class="clocks">${trip.homeClocks.map(c => `<div><span>${esc(c.label)}</span><b data-tz="${c.tz}"></b></div>`).join("")}<div><span>Here</span><b data-tz="${d.kind === "fly" && d.id === "dec26" ? "America/New_York" : LT}"></b></div></div></section>`);
 
-  cards.push(`<section class="card pep"><h2>Pep talk</h2><p>${esc(d.pep)}</p></section>`);
-
   if (d.quiz) {
     const b = best(d.quiz);
     cards.push(`<section class="card"><h2>Trivia</h2><button class="go" data-quiz="${d.quiz}">${esc(quizzes[d.quiz].title)} quiz${b ? ` · best ${b.got}/${b.of}` : ""}</button></section>`);
@@ -155,12 +156,14 @@ function renderDay() {
         <p class="at">${clockAt(h.at)}${d.port ? " local time" : ""}</p>
       </div>
     </section>
+    <div class="kind" id="kind" role="button" aria-label="Next kind words"><p data-line></p></div>
     ${d.nye ? `<section class="nye"><p>New Year on the Riviera</p><div class="cd" id="nyecd"></div></section>` : ""}
     <div class="grid">${cards.join("")}</div>`;
 
   countdown(h.at, c => { const el = $("#herocd"); if (el) el.textContent = c.done ? "Done!" : bigText(c); });
   if (d.nye) countdown(d.nye, c => { const el = $("#nyecd"); if (el) el.textContent = c.done ? "Bonne année!" : bigText(c); });
   if (tour) countdown(tour.at, c => { const el = $("#tourcd"); if (el) el.textContent = c.ms > 0 ? `in ${gapText(c.ms)}` : (Date.now() < tourEnd(tour) ? "On now" : "Done"); });
+  bubble($("#kind"), mix(kind[d.id] || [], pool));
   bindCommon();
 }
 
@@ -288,6 +291,7 @@ function renderHelp() {
     ["Who", "Pick Davey or Sarah & Brenda at the top. Your tours change with it."],
     ["Days", "Swipe the dates to see any day of the trip."],
     ["Countdown", "The big clock counts down to the ship sailing (or your flight). Aim to be back on board 30 minutes early."],
+    ["Kind words", "The bubble under the picture changes on its own. Tap or swipe for the next one."],
     ["Together", "The blue bars are each person's tour. The times listed are when all three of you are free."],
     ["Times", "Every time is local to where you are. Back home shows Eastern and Pacific time."],
     ["Free time", "Ideas for each port, timed around your tour. Switch to On our own to plan a day without the tour. Times include getting there and back. Check hours on holidays."],
