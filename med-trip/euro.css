@@ -83,3 +83,4 @@ header{background:color-mix(in srgb,var(--cream) 88%,transparent);color:var(--in
 /* Bottom tabs: frosted cream */
 #tabs{background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
 #tabs button.on{color:var(--coral);background:light-dark(#f6e8dc,#2a2420)}
+a.go{background:var(--coral);color:#fff}a.go.ghost2{background:var(--deep)}
