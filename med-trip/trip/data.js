@@ -43,7 +43,7 @@ export const days = [
     quiz: null
   },
   {
-    id: "dec27", date: "2026-12-27", dow: "Sun", short: "Dec 27", place: "Barcelona", country: "Spain",
+    id: "dec27", photo: { src: "img/barcelona.jpg", alt: "Barcelona, Spain", by: "Davey" }, date: "2026-12-27", dow: "Sun", short: "Dec 27", place: "Barcelona", country: "Spain",
     kind: "embark",
     hero: { label: "Land in Barcelona", at: "2026-12-27T13:10:00+01:00" },
     events: [
@@ -56,7 +56,7 @@ export const days = [
     quiz: null
   },
   {
-    id: "dec28", date: "2026-12-28", dow: "Mon", short: "Dec 28", place: "Barcelona", country: "Spain",
+    id: "dec28", photo: { src: "img/barcelona.jpg", alt: "Barcelona, Spain", by: "Davey" }, date: "2026-12-28", dow: "Mon", short: "Dec 28", place: "Barcelona", country: "Spain",
     kind: "port",
     port: { ashore: "2026-12-28T08:00:00+01:00", sails: "2026-12-28T18:00:00+01:00" },
     hero: { label: "Ship sails", at: "2026-12-28T18:00:00+01:00" },

@@ -1,5 +1,5 @@
-import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=8";
-import { phrases, sheets, quizzes } from "./trip/data.js?v=8";
+import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=9";
+import { phrases, sheets, quizzes } from "./trip/data.js?v=9";
 import { clock, dateShort, dayName, gapText } from "./bricks/time.js";
 import { countdown, stopAll, bigText } from "./bricks/countdown.js";
 import { track } from "./bricks/schedule.js";
