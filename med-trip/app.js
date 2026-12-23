@@ -5,7 +5,7 @@ import { countdown, stopAll, bigText } from "./bricks/countdown.js";
 import { track } from "./bricks/schedule.js";
 import { runQuiz, best, totals } from "./bricks/quiz.js";
 import { unlock, say } from "./bricks/sound.js";
-import { lockTouch } from "./bricks/touch.js";
+import { lockTouch } from "./bricks/touch.js?v=4";
 
 const $ = s => document.querySelector(s);
 const LT = trip.localTz;
@@ -57,7 +57,8 @@ function renderDays() {
   const el = $("#days");
   el.innerHTML = days.map(d => `<button data-day="${d.id}" class="${d.id === S.day ? "on" : ""}"><b>${d.short}</b><span>${esc(d.place)}</span></button>`).join("");
   el.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.day = b.dataset.day; render(); };
-  el.querySelector(".on")?.scrollIntoView({ inline: "center", block: "nearest" });
+  const on = el.querySelector(".on");
+  if (on) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
 }
 
 const tip = (text) => `<button class="tip" data-tip="${esc(text)}" aria-label="What is this?">?</button>`;

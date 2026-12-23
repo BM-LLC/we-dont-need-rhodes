@@ -23,7 +23,7 @@
 html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 h1,h2,h3,.cd,.big,.score{font-family:Rubik,system-ui,sans-serif}
-button,a.go{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-decoration:none}
+button,a.go{touch-action:manipulation;font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-decoration:none}
 button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:var(--sea);color:#fff}
 .brand{font:800 20px/1 Rubik,sans-serif;margin-right:auto}
@@ -31,9 +31,9 @@ header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;
 #who button{padding:8px 12px;border-radius:999px;font-weight:700;font-size:14px;min-height:38px}
 #who button.on{background:#fff;color:var(--deep)}
 #help{width:38px;height:38px;border-radius:50%;background:#ffffff22;font-weight:800}
-#days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 16px;background:var(--deep);scrollbar-width:none}
+#days{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x;padding:12px 16px;background:var(--deep);scrollbar-width:none}
 #days::-webkit-scrollbar{display:none}
-#days button{flex:none;scroll-snap-align:center;display:grid;gap:0;padding:8px 14px;border-radius:14px;background:#ffffff18;color:#fff;text-align:left;min-height:44px}
+#days button{flex:none;touch-action:manipulation;display:grid;gap:0;padding:8px 14px;border-radius:14px;background:#ffffff18;color:#fff;text-align:left;min-height:44px}
 #days button b{font-size:14px}#days button span{font-size:12px;opacity:.85}
 #days button.on{background:var(--sun);color:#3a2a00}
 main{max-width:1000px;margin:0 auto}
@@ -122,6 +122,6 @@ main{max-width:1000px;margin:0 auto}
   <button data-tab="quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/></svg>Quiz</button>
   <button data-tab="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>Help</button>
 </nav>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
