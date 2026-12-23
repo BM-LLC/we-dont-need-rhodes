@@ -105,7 +105,7 @@ export const days = [
     phrases: "france", quiz: "riviera", sheet: "riviera"
   },
   {
-    id: "jan1", date: "2027-01-01", dow: "Fri", short: "Jan 1", place: "Livorno", country: "Italy",
+    id: "jan1", photo: { src: "img/florence.jpg", alt: "Florence, Italy", by: "Davey" }, date: "2027-01-01", dow: "Fri", short: "Jan 1", place: "Livorno", country: "Italy",
     kind: "port",
     port: { arrive: "2027-01-01T08:00:00+01:00", sails: "2027-01-02T18:00:00+01:00", overnight: true },
     hero: { label: "Ship sails tomorrow", at: "2027-01-02T18:00:00+01:00" },
@@ -117,7 +117,7 @@ export const days = [
     phrases: "italy", quiz: "pisa", sheet: "pisa"
   },
   {
-    id: "jan2", date: "2027-01-02", dow: "Sat", short: "Jan 2", place: "Livorno", country: "Italy",
+    id: "jan2", photo: { src: "img/florence.jpg", alt: "Florence, Italy", by: "Davey" }, date: "2027-01-02", dow: "Sat", short: "Jan 2", place: "Livorno", country: "Italy",
     kind: "port",
     port: { ashore: "2027-01-02T08:00:00+01:00", sails: "2027-01-02T18:00:00+01:00" },
     hero: { label: "Ship sails", at: "2027-01-02T18:00:00+01:00" },
@@ -126,7 +126,7 @@ export const days = [
     phrases: "italy", quiz: "pisa", sheet: "pisa"
   },
   {
-    id: "jan3", date: "2027-01-03", dow: "Sun", short: "Jan 3", place: "Rome", country: "Italy",
+    id: "jan3", photo: { src: "img/rome.jpg", alt: "Rome, Italy", by: "Davey" }, date: "2027-01-03", dow: "Sun", short: "Jan 3", place: "Rome", country: "Italy",
     kind: "fly",
     hero: { label: "First flight out", at: "2027-01-03T10:00:00+01:00" },
     events: [

@@ -1,7 +1,8 @@
 // Offline brick: caches the app on first visit so it works with no Wi-Fi.
-const C = "medtrip-v6";
-const FILES = ["./", "index.html", "app.js?v=6", "manifest.json", "icon-192.png", "icon-180.png", "cal/davey.ics", "cal/sarah-brenda.ics",
-  "trip/data.js", "trip/plan.js", "bricks/time.js", "bricks/countdown.js", "bricks/schedule.js", "bricks/quiz.js", "bricks/ics.js", "bricks/sound.js", "bricks/touch.js"];
+const C = "medtrip-v7";
+const FILES = ["./", "index.html", "app.js?v=7", "manifest.json", "icon-192.png", "icon-180.png", "cal/davey.ics", "cal/sarah-brenda.ics",
+  "trip/data.js?v=7", "trip/plan.js?v=7", "img/rome.jpg", "img/florence.jpg",
+  "bricks/time.js", "bricks/countdown.js", "bricks/schedule.js", "bricks/quiz.js?v=5", "bricks/ics.js", "bricks/sound.js?v=5", "bricks/touch.js?v=5"];
 self.addEventListener("install", e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

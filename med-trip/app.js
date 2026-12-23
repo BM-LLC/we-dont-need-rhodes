@@ -1,5 +1,5 @@
-import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js";
-import { phrases, sheets, quizzes } from "./trip/data.js";
+import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=7";
+import { phrases, sheets, quizzes } from "./trip/data.js?v=7";
 import { clock, dateShort, dayName, gapText } from "./bricks/time.js";
 import { countdown, stopAll, bigText } from "./bricks/countdown.js";
 import { track } from "./bricks/schedule.js";
@@ -150,6 +150,7 @@ function renderDay() {
         <p class="at">${clockAt(h.at)}${d.port ? " local time" : ""}</p>
       </div>
     </section>
+    ${d.photo ? `<figure class="photo"><img src="${esc(d.photo.src)}" alt="${esc(d.photo.alt)}" width="1600" height="893" decoding="async"><figcaption>Art by ${esc(d.photo.by)}</figcaption></figure>` : ""}
     ${d.nye ? `<section class="nye"><p>New Year on the Riviera</p><div class="cd" id="nyecd"></div></section>` : ""}
     <div class="grid">${cards.join("")}</div>`;
 
