@@ -1,14 +1,15 @@
-import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=13";
-import { phrases, sheets, quizzes } from "./trip/data.js?v=13";
+import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=14";
+import { phrases, sheets, quizzes } from "./trip/data.js?v=14";
 import { clock, dateShort, dayName, gapText } from "./bricks/time.js";
 import { countdown, stopAll, bigText } from "./bricks/countdown.js";
 import { track } from "./bricks/schedule.js";
 import { runQuiz, best, totals } from "./bricks/quiz.js?v=5";
 import { unlock, say } from "./bricks/sound.js?v=5";
 import { lockTouch } from "./bricks/touch.js?v=5";
-import { plan, hm } from "./bricks/freetime.js?v=13";
-import { explore } from "./trip/explore.js?v=13";
-import { langs, local, dayTalk } from "./trip/talk.js?v=13";
+import { plan, hm } from "./bricks/freetime.js?v=14";
+import { explore } from "./trip/explore.js?v=14";
+import { langs, local, dayTalk } from "./trip/talk.js?v=14";
+import { spots, daySpots, mapsUrl } from "./trip/spots.js?v=14";
 
 const $ = s => document.querySelector(s);
 const LT = trip.localTz;
@@ -127,6 +128,8 @@ function renderDay() {
 
   const tk = talkCard(d);
   if (tk) cards.push(tk);
+  const ls = spotsCard(d);
+  if (ls) cards.push(ls);
 
   const ex = explore[d.id];
   if (ex) cards.push(freeCard(d, ex, tour));
@@ -186,6 +189,15 @@ function seaArt() {
     <g fill="#fff"><path d="M70 72 h120 l-14 16 h-94z"/><rect x="96" y="58" width="70" height="14" rx="3"/><rect x="110" y="46" width="40" height="12" rx="3"/><rect x="138" y="34" width="8" height="12" fill="#ff6b4a"/></g>
     <g fill="#0b4f7a"><circle cx="108" cy="65" r="2"/><circle cx="120" cy="65" r="2"/><circle cx="132" cy="65" r="2"/><circle cx="144" cy="65" r="2"/><circle cx="156" cy="65" r="2"/></g>
   </svg>`;
+}
+
+function spotsCard(d) {
+  const key = daySpots[d.id]; if (!key) return "";
+  const list = spots[key].map(sp => {
+    const note = typeof sp.note === "string" ? sp.note : (sp.note[d.id] || "Check hours");
+    return `<li><div><b>${esc(sp.name)}</b><span>${esc(sp.get)}</span><span>${esc(sp.where)} · ${esc(note)}</span></div><a class="map" href="${mapsUrl(sp)}" target="_blank" rel="noopener">Map</a></li>`;
+  }).join("");
+  return `<section class="card"><h2>Local spots ${tip("Where locals eat and drink. Hours are as the places publish them; holiday hours can change, so check before you go.")}</h2><ul class="spots local">${list}</ul></section>`;
 }
 
 function talkCard(d) {
@@ -280,6 +292,7 @@ function renderHelp() {
     ["Times", "Every time is local to where you are. Back home shows Eastern and Pacific time."],
     ["Free time", "Ideas for each port, timed around your tour. Switch to On our own to plan a day without the tour. Times include getting there and back. Check hours on holidays."],
     ["Say it", "Pick a topic, then tap a phrase to hear it. The last tab has local words and slang."],
+    ["Local spots", "Cafés, bakeries, markets and bars locals love, near where you will be. Tap Map for directions."],
     ["Translate", "Before you fly, download Spanish, French and Italian in Google Translate (Settings, Offline translation) or Apple Translate (Settings, Translate, Downloaded languages). Then it works with no signal."],
     ["Calendar", "On the Trip tab, tap Add to calendar, then Add All. Your phone will remind you before tours, sailings and flights."],
     ["Trivia", "One quiz per port. Your best score stays on your phone. Tap Share score to brag in the group text."],
