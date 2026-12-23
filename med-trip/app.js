@@ -1,5 +1,5 @@
-import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=10";
-import { phrases, sheets, quizzes } from "./trip/data.js?v=10";
+import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=11";
+import { phrases, sheets, quizzes } from "./trip/data.js?v=11";
 import { clock, dateShort, dayName, gapText } from "./bricks/time.js";
 import { countdown, stopAll, bigText } from "./bricks/countdown.js";
 import { track } from "./bricks/schedule.js";
@@ -140,8 +140,8 @@ function renderDay() {
   }
 
   $("#main").innerHTML = `
-    <section class="hero">
-      ${seaArt()}
+    <section class="hero${d.photo ? " has-photo" : ""}">
+      ${d.photo ? `<div class="pic"><img src="${esc(d.photo.src)}" alt="${esc(d.photo.alt)}" width="1600" height="893" decoding="async"><span class="by">Art by ${esc(d.photo.by)}</span></div>` : seaArt()}
       <div class="heroin">
         <p class="where">${esc(d.dow)} ${esc(d.short)} · ${esc(d.country)}</p>
         <h1>${esc(d.place)}</h1>
@@ -150,7 +150,6 @@ function renderDay() {
         <p class="at">${clockAt(h.at)}${d.port ? " local time" : ""}</p>
       </div>
     </section>
-    ${d.photo ? `<figure class="photo"><img src="${esc(d.photo.src)}" alt="${esc(d.photo.alt)}" width="1600" height="893" decoding="async"><figcaption>Art by ${esc(d.photo.by)}</figcaption></figure>` : ""}
     ${d.nye ? `<section class="nye"><p>New Year on the Riviera</p><div class="cd" id="nyecd"></div></section>` : ""}
     <div class="grid">${cards.join("")}</div>`;
 
