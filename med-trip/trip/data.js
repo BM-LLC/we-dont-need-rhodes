@@ -68,7 +68,7 @@ export const days = [
     phrases: "barcelona", quiz: "barcelona", sheet: "barcelona"
   },
   {
-    id: "dec29", date: "2026-12-29", dow: "Tue", short: "Dec 29", place: "Sète", country: "France",
+    id: "dec29", photo: { src: "img/sete.jpg", alt: "Sète, France", by: "Davey" }, date: "2026-12-29", dow: "Tue", short: "Dec 29", place: "Sète", country: "France",
     kind: "port",
     port: { arrive: "2026-12-29T08:00:00+01:00", sails: "2026-12-29T21:00:00+01:00" },
     hero: { label: "Ship sails", at: "2026-12-29T21:00:00+01:00" },
