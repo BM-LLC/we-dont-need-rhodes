@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>Med Trip</title>
+<meta name="claude:search" content="A trip companion app for a family Mediterranean cruise. Pick a traveler to see the day's port, a countdown to the ship sailing, their own tour, times everyone is free together, local phrases, home clocks, a pep talk and a port trivia quiz. Sunny sea-blue look with a ship illustration; works like a travel itinerary app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Med Trip">
+<meta name="theme-color" content="#0b6aa2">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f9fc,#071e2e);--card:light-dark(#ffffff,#0e2f45);--ink:light-dark(#0a2233,#eaf4fa);--soft:light-dark(#4d6577,#a7c0d0);--sea:#0b6aa2;--deep:#0b4f7a;--sun:#ffd23f;--coral:#ff6b4a;--line:light-dark(#dbe7ef,#1d4560)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3,.cd,.big,.score{font-family:Rubik,system-ui,sans-serif}
+button,a.go{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:var(--sea);color:#fff}
+.brand{font:800 20px/1 Rubik,sans-serif;margin-right:auto}
+#who{display:flex;background:#ffffff22;border-radius:999px;padding:3px}
+#who button{padding:8px 12px;border-radius:999px;font-weight:700;font-size:14px;min-height:38px}
+#who button.on{background:#fff;color:var(--deep)}
+#help{width:38px;height:38px;border-radius:50%;background:#ffffff22;font-weight:800}
+#days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 16px;background:var(--deep);scrollbar-width:none}
+#days::-webkit-scrollbar{display:none}
+#days button{flex:none;scroll-snap-align:center;display:grid;gap:0;padding:8px 14px;border-radius:14px;background:#ffffff18;color:#fff;text-align:left;min-height:44px}
+#days button b{font-size:14px}#days button span{font-size:12px;opacity:.85}
+#days button.on{background:var(--sun);color:#3a2a00}
+main{max-width:1000px;margin:0 auto}
+.hero{position:relative;background:linear-gradient(180deg,#0b6aa2,#2a97d0);color:#fff;min-height:330px;overflow:hidden}
+.art{position:absolute;inset:auto 0 0 0;width:100%;height:100%}
+.heroin{position:relative;padding:22px 20px 120px}
+.where{margin:0;font-weight:700;opacity:.9}
+.hero h1{margin:2px 0 10px;font-size:clamp(36px,9vw,52px);line-height:1.05}
+.lab{margin:0;font-weight:700;display:flex;align-items:center;gap:8px}
+.cd{font-size:clamp(40px,12vw,64px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.at{margin:2px 0 0;opacity:.9}
+.nye{background:var(--coral);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.nye p{margin:0;font-weight:800}.nye .cd{font-size:32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;padding:16px}
+.card{background:var(--card);border-radius:20px;padding:16px 18px;box-shadow:0 1px 0 var(--line),0 6px 20px #0b4f7a12;text-align:left}
+.card h2{margin:0 0 8px;font-size:15px;font-weight:700;color:var(--soft);display:flex;align-items:center;gap:8px}
+.card p{margin:0}
+.big{font-size:22px;font-weight:700;line-height:1.2;margin:0 0 6px!important}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{background:var(--sun);color:#3a2a00;border-radius:999px;padding:3px 10px;font-weight:700;font-size:14px}
+.sub{color:var(--soft);font-size:14px;margin-top:8px!important}.light{color:#ffffffcc}
+.tip{width:24px;height:24px;border-radius:50%;background:#ffffff33;color:inherit;font-weight:800;font-size:13px;line-height:24px;padding:0;flex:none}
+.card .tip{background:var(--line);color:var(--ink)}
+#pop{position:fixed;z-index:20;max-width:260px;background:var(--ink);color:var(--bg);padding:10px 12px;border-radius:12px;font-size:14px;box-shadow:0 8px 24px #0005}
+.win{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.win li{background:light-dark(#e9f5fc,#123a55);border-radius:12px;padding:8px 12px}
+.tlw{display:grid;gap:6px;margin-bottom:6px}
+.tl{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:8px;font-size:13px;color:var(--soft)}
+.bar{position:relative;height:14px;border-radius:7px;background:light-dark(#e9f5fc,#123a55)}
+.bar i{position:absolute;top:0;bottom:0;border-radius:7px;background:var(--sea)}
+.ends div{display:flex;justify-content:space-between;font-style:normal}.ends em{font-style:normal}
+.fl{display:grid;grid-template-columns:1fr 40px 1fr;align-items:center;margin-top:8px}
+.fl div{display:grid}.fl b{font-size:17px}.fl span{color:var(--soft)}
+.arrow{height:2px;background:var(--coral);position:relative}.arrow::after{content:"";position:absolute;right:-1px;top:-5px;border:6px solid transparent;border-left-color:var(--coral)}
+.say{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.say button{display:grid;text-align:left;padding:10px 12px;border-radius:14px;background:light-dark(#fff6d6,#3b3412);min-height:56px}
+.say b{font-size:17px}.say span{font-size:13px;color:var(--soft)}
+.dots{margin:0;padding-left:18px}
+.clocks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.clocks div{display:grid}.clocks span{font-size:13px;color:var(--soft)}.clocks b{font:700 20px Rubik,sans-serif}
+.pep{background:var(--sun);color:#3a2a00}.pep h2{color:#6b5400}.pep p{font-size:17px}
+.go{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 18px;border-radius:14px;background:var(--coral);color:#fff!important;font-weight:800;width:100%}
+.go.ghost{background:#ffffff22}
+.band{background:var(--sea);color:#fff;padding:20px}
+.band h1{margin:0 0 12px;font-size:clamp(32px,8vw,48px);line-height:1.05}
+.band .sub{display:flex;gap:8px;align-items:center}
+.cal{max-width:360px}
+.list{list-style:none;margin:0;padding:16px;display:grid;gap:10px}
+.list button{display:flex;gap:14px;width:100%;text-align:left;background:var(--card);border-radius:18px;padding:12px 14px;box-shadow:0 1px 0 var(--line)}
+.dt{display:grid;place-items:center;width:52px;flex:none;border-radius:12px;background:var(--sea);color:#fff;font-size:12px;padding:4px 0}.dt b{font:800 22px/1 Rubik,sans-serif}
+.tx{display:grid}.tx b{font-size:17px}.tx span{color:var(--soft);font-size:14px}.tx .tr{color:var(--sea);font-weight:700}
+.score{font-size:64px;font-weight:800;margin:0;line-height:1}.score small{font-size:28px;opacity:.7}
+.band .go.ghost{max-width:360px;margin-top:12px}
+.qcard{display:flex;justify-content:space-between;align-items:center;min-height:64px}.qcard b{font-size:18px}.qcard span{background:var(--sun);color:#3a2a00;border-radius:999px;padding:4px 12px;font-weight:700}
+.quiz{margin:16px}
+.qn{color:var(--soft);font-size:14px}.qq{font-size:22px;margin:4px 0 14px;line-height:1.25}
+.qch{display:grid;gap:10px}
+.qb{padding:14px;border-radius:14px;background:light-dark(#e9f5fc,#123a55);text-align:left;font-weight:700;min-height:52px}
+.qb.right{background:#2fb36b;color:#fff}.qb.wrong{background:var(--coral);color:#fff}
+.qdone{text-align:center;padding:10px}.qscore{font:800 64px Rubik,sans-serif;color:var(--sea)}
+.back{display:block;margin:0 16px;background:var(--sea)!important;width:calc(100% - 32px)}
+.foot{text-align:center;color:var(--soft);font-size:13px;padding:8px 16px 16px}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#tabs button{min-height:52px;border-radius:14px;font-weight:700;font-size:14px;color:var(--soft);display:grid;place-items:center;gap:2px}
+#tabs button svg{width:22px;height:22px}
+#tabs button.on{color:var(--sea);background:light-dark(#e9f5fc,#123a55)}
+@media(min-width:760px){.heroin{padding:32px 32px 140px}.hero{min-height:380px}}
+@media(orientation:landscape) and (max-height:500px){.hero{min-height:240px}.heroin{padding-bottom:80px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Med Trip</div>
+  <div id="who"></div>
+  <button id="help" aria-label="Help">?</button>
+</header>
+<nav id="days" aria-label="Days"></nav>
+<main id="main"><section class="hero"><div class="heroin"><h1>Med Trip</h1></div></section></main>
+<div id="pop" hidden></div>
+<nav id="tabs">
+  <button data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Today</button>
+  <button data-tab="trip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17h18l-2 3H5zM6 17V11h12v6M9 11V7h6v4"/></svg>Trip</button>
+  <button data-tab="quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/></svg>Quiz</button>
+  <button data-tab="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>Help</button>
+</nav>
+<script type="module" src="app.js"></script>
+</body>
+</html>

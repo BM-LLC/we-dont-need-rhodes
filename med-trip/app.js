@@ -1,0 +1,250 @@
+import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js";
+import { phrases, sheets, quizzes } from "./trip/data.js";
+import { clock, dateShort, dayName, gapText } from "./bricks/time.js";
+import { countdown, stopAll, bigText } from "./bricks/countdown.js";
+import { track } from "./bricks/schedule.js";
+import { runQuiz, best, totals } from "./bricks/quiz.js";
+import { unlock, say } from "./bricks/sound.js";
+import { lockTouch } from "./bricks/touch.js";
+
+const $ = s => document.querySelector(s);
+const LT = trip.localTz;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const t = d => clock(d, LT);
+const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const put = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
+function startDay() {
+  const now = Date.now();
+  if (now < new Date("2026-12-27T00:00:00+01:00")) return "dec26";
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: LT }).format(new Date());
+  return (days.find(d => d.date === today) || days[days.length - 1]).id;
+}
+
+const hot = window.claude?.hot;
+const S = { who: get("trip-who") || "davey", day: startDay(), tab: "today" };
+
+function boot(saved) {
+  Object.assign(S, saved || {});
+  lockTouch();
+  document.addEventListener("pointerdown", unlock, { once: true });
+  hot?.snapshot?.(() => ({ ...S }));
+  renderShell();
+  render();
+}
+
+function renderShell() {
+  $("#who").innerHTML = trip.people.map(p => `<button data-who="${p.id}" class="${p.id === S.who ? "on" : ""}">${esc(p.name)}</button>`).join("");
+  $("#who").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.who = b.dataset.who; put("trip-who", S.who); renderShell(); render(); };
+  document.querySelectorAll("#tabs button").forEach(b => {
+    b.classList.toggle("on", b.dataset.tab === S.tab);
+    b.onclick = () => { S.tab = b.dataset.tab; renderShell(); render(); scrollTo(0, 0); };
+  });
+  $("#help").onclick = () => { S.tab = "help"; renderShell(); render(); };
+}
+
+function render() {
+  stopAll();
+  $("#days").hidden = S.tab !== "today";
+  if (S.tab === "today") { renderDays(); renderDay(); }
+  if (S.tab === "trip") renderTrip();
+  if (S.tab === "quiz") renderQuizList();
+  if (S.tab === "help") renderHelp();
+  tickClocks();
+}
+
+function renderDays() {
+  const el = $("#days");
+  el.innerHTML = days.map(d => `<button data-day="${d.id}" class="${d.id === S.day ? "on" : ""}"><b>${d.short}</b><span>${esc(d.place)}</span></button>`).join("");
+  el.onclick = e => { const b = e.target.closest("button"); if (!b) return; S.day = b.dataset.day; render(); };
+  el.querySelector(".on")?.scrollIntoView({ inline: "center", block: "nearest" });
+}
+
+const tip = (text) => `<button class="tip" data-tip="${esc(text)}" aria-label="What is this?">?</button>`;
+
+function renderDay() {
+  const d = days.find(x => x.id === S.day);
+  const h = heroFor(d, S.who);
+  const me = trip.people.find(p => p.id === S.who);
+  const tour = d.tours && d.tours[S.who];
+  const win = together(d);
+  const fl = flightsFor(d, S.who);
+  const ph = d.phrases && phrases[d.phrases];
+  const sp = span(d);
+  const cards = [];
+
+  if (tour) cards.push(`<section class="card">
+    <h2>Your tour ${tip("Your own tour today. Times are local.")}</h2>
+    <p class="big">${esc(tour.name)}</p>
+    <p class="row"><span>${t(tour.at)} to ${t(tourEnd(tour))}</span><span class="pill" id="tourcd"></span></p>
+  </section>`);
+
+  if (d.tours && Object.keys(d.tours).length) {
+    const others = trip.people.filter(p => p.id !== S.who && d.tours[p.id]).map(p => `${esc(p.name)}: ${t(d.tours[p.id].at)}`).join(" · ");
+    cards.push(`<section class="card">
+      <h2>Together ${tip("Times when nobody has a tour. Off the ship about 30 minutes after arrival, back before it sails.")}</h2>
+      ${sp ? timeline(d, sp) : ""}
+      <ul class="win">${win.map(w => `<li><b>${t(w.start)} to ${t(w.end)}</b></li>`).join("") || "<li>Dinner on board</li>"}</ul>
+      ${others ? `<p class="sub">${others}</p>` : ""}
+    </section>`);
+  } else if (d.port) {
+    cards.push(`<section class="card"><h2>Together</h2><p class="big">Free day, all together</p></section>`);
+  } else if (d.together) {
+    cards.push(`<section class="card"><h2>Together</h2><p>${esc(d.together)}</p></section>`);
+  }
+
+  if (fl.length) cards.push(`<section class="card">
+    <h2>Flights ${tip("Departure and arrival times are local to each airport.")}</h2>
+    ${fl.map(f => `<div class="fl"><div><b>${esc(f.from)}</b><span>${clockAt(f.dep)}</span></div><div class="arrow"></div><div><b>${esc(f.to)}</b><span>${clockAt(f.arr)}</span></div></div><p class="sub">${esc(f.flight)}</p>`).join("")}
+  </section>`);
+
+  if (d.events) cards.push(`<section class="card"><h2>Today</h2><ul class="win">${d.events.map(e => `<li><b>${clockAt(e.at)}</b> ${esc(e.label)}</li>`).join("")}</ul></section>`);
+
+  if (ph) cards.push(`<section class="card">
+    <h2>Say it ${tip("Tap a word to hear it. " + ph.language + ".")}</h2>
+    <div class="say">${[...ph.words, ...((d.nye || d.id === "jan1") && ph.nye ? [ph.nye] : [])].map(([w, m]) => `<button data-say="${esc(w)}" data-lang="${ph.lang}"><b>${esc(w)}</b><span>${esc(m)}</span></button>`).join("")}</div>
+    ${ph.note ? `<p class="sub">${esc(ph.note)}</p>` : ""}
+  </section>`);
+
+  if (d.sheet) cards.push(`<section class="card"><h2>Don't miss</h2><ul class="dots">${sheets[d.sheet].map(s => `<li>${esc(s)}</li>`).join("")}</ul><p class="sub">Money: euro</p></section>`);
+
+  cards.push(`<section class="card"><h2>Back home</h2><div class="clocks">${trip.homeClocks.map(c => `<div><span>${esc(c.label)}</span><b data-tz="${c.tz}"></b></div>`).join("")}<div><span>Here</span><b data-tz="${d.kind === "fly" && d.id === "dec26" ? "America/New_York" : LT}"></b></div></div></section>`);
+
+  cards.push(`<section class="card pep"><h2>Pep talk</h2><p>${esc(d.pep)}</p></section>`);
+
+  if (d.quiz) {
+    const b = best(d.quiz);
+    cards.push(`<section class="card"><h2>Trivia</h2><button class="go" data-quiz="${d.quiz}">${esc(quizzes[d.quiz].title)} quiz${b ? ` · best ${b.got}/${b.of}` : ""}</button></section>`);
+  }
+
+  $("#main").innerHTML = `
+    <section class="hero">
+      ${seaArt()}
+      <div class="heroin">
+        <p class="where">${esc(d.dow)} ${esc(d.short)} · ${esc(d.country)}</p>
+        <h1>${esc(d.place)}</h1>
+        <p class="lab">${esc(h.label)} ${d.port && !d.port.overnight ? tip("Aim to be back on board 30 minutes early.") : ""}</p>
+        <div class="cd" id="herocd">0:00:00</div>
+        <p class="at">${clockAt(h.at)}${d.port ? " local time" : ""}</p>
+      </div>
+    </section>
+    ${d.nye ? `<section class="nye"><p>New Year on the Riviera</p><div class="cd" id="nyecd"></div></section>` : ""}
+    <div class="grid">${cards.join("")}</div>`;
+
+  countdown(h.at, c => { const el = $("#herocd"); if (el) el.textContent = c.done ? "Done!" : bigText(c); });
+  if (d.nye) countdown(d.nye, c => { const el = $("#nyecd"); if (el) el.textContent = c.done ? "Bonne année!" : bigText(c); });
+  if (tour) countdown(tour.at, c => { const el = $("#tourcd"); if (el) el.textContent = c.ms > 0 ? `in ${gapText(c.ms)}` : (Date.now() < tourEnd(tour) ? "On now" : "Done"); });
+  bindCommon();
+}
+
+function clockAt(iso) {
+  const off = iso.slice(-6);
+  const tz = off === "+01:00" ? LT : off === "-05:00" ? "America/New_York" : off === "-08:00" ? "America/Los_Angeles" : LT;
+  return clock(iso, tz);
+}
+
+function timeline(d, sp) {
+  const rows = trip.people.map(p => {
+    const tr = d.tours[p.id];
+    const bar = tr ? track(sp, { start: tr.at, end: tourEnd(tr) }) : null;
+    return `<div class="tl"><span>${esc(p.name)}</span><div class="bar">${bar ? `<i style="left:${bar.left}%;width:${bar.width}%"></i>` : ""}</div></div>`;
+  }).join("");
+  return `<div class="tlw">${rows}<div class="tl ends"><span></span><div><em>${t(sp.start)}</em><em>${t(sp.end)}</em></div></div></div>`;
+}
+
+function seaArt() {
+  return `<svg class="art" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <circle cx="320" cy="70" r="38" fill="#ffd23f"/>
+    <path d="M0 140 Q50 128 100 140 T200 140 T300 140 T400 140 V200 H0Z" fill="#1d7fb8"/>
+    <g fill="#fff"><path d="M70 132 h120 l-14 16 h-94z"/><rect x="96" y="118" width="70" height="14" rx="3"/><rect x="110" y="106" width="40" height="12" rx="3"/><rect x="138" y="94" width="8" height="12" fill="#ff6b4a"/></g>
+    <g fill="#0b4f7a"><circle cx="108" cy="125" r="2"/><circle cx="120" cy="125" r="2"/><circle cx="132" cy="125" r="2"/><circle cx="144" cy="125" r="2"/><circle cx="156" cy="125" r="2"/></g>
+    <path d="M0 158 Q50 146 100 158 T200 158 T300 158 T400 158 V200 H0Z" fill="#0b4f7a"/>
+  </svg>`;
+}
+
+function renderTrip() {
+  const me = trip.people.find(p => p.id === S.who);
+  const file = S.who === "davey" ? "cal/davey.ics" : "cal/sarah-brenda.ics";
+  const href = new URL(file, location.href).href;
+  $("#main").innerHTML = `
+    <section class="band"><h1>The whole trip</h1>
+      <a class="go cal" href="${href}" target="_blank" rel="noopener">Add to calendar</a>
+      <p class="sub light">${esc(me.name)}: tours, sailings, flights, with alerts ${tip("Opens a calendar file. On iPhone tap Add All.")}</p>
+    </section>
+    <ol class="list">${days.map(d => {
+      const tr = d.tours && d.tours[S.who];
+      const p = d.port;
+      const line = p ? (p.arrive ? `${t(p.arrive)} to ${p.overnight ? "overnight" : t(p.sails)}` : `Sails ${t(p.sails)}`) : (flightsFor(d, S.who).length ? flightsFor(d, S.who).map(f => `${esc(f.from)} ${clockAt(f.dep)}`) : (d.events || []).map(e => `${esc(e.label)} ${clockAt(e.at)}`)).join(" · ");
+      return `<li><button data-open="${d.id}"><span class="dt">${d.dow}<b>${d.short.split(" ")[1]}</b></span><span class="tx"><b>${esc(d.place)}</b><span>${line}</span>${tr ? `<span class="tr">${esc(tr.name)} ${t(tr.at)}</span>` : ""}</span></button></li>`;
+    }).join("")}</ol>`;
+  $("#main").querySelectorAll("[data-open]").forEach(b => b.onclick = () => { S.day = b.dataset.open; S.tab = "today"; renderShell(); render(); scrollTo(0, 0); });
+  bindCommon();
+}
+
+function renderQuizList() {
+  const ids = Object.keys(quizzes);
+  const tot = totals(ids);
+  $("#main").innerHTML = `
+    <section class="band"><h1>Trivia</h1><p class="score">${tot.got}<small>/${ids.reduce((n, i) => n + quizzes[i].qs.length, 0)}</small></p><button class="go ghost" id="share">Share score</button><p class="sub light" id="sharemsg"></p></section>
+    <div class="grid">${ids.map(id => { const b = best(id); return `<button class="card qcard" data-quiz="${id}"><b>${esc(quizzes[id].title)}</b><span>${b ? `${b.got}/${b.of}` : "Play"}</span></button>`; }).join("")}</div>`;
+  $("#share").onclick = async () => {
+    const msg = `I've got ${tot.got} trivia points on our Med Trip! Can you beat me?`;
+    try { if (navigator.share) { await navigator.share({ text: msg }); return; } } catch (e) { if (e.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(msg); $("#sharemsg").textContent = "Copied. Paste it in your group text."; } catch { $("#sharemsg").textContent = msg; }
+  };
+  bindCommon();
+}
+
+function openQuiz(id) {
+  S.tab = "quiz"; renderShell(); stopAll(); $("#days").hidden = true;
+  $("#main").innerHTML = `<section class="band"><h1>${esc(quizzes[id].title)}</h1></section><section class="card quiz" id="q"></section><button class="go ghost back" id="qback">All quizzes</button>`;
+  $("#qback").onclick = () => render();
+  runQuiz($("#q"), id, quizzes[id]);
+  scrollTo(0, 0);
+}
+
+function renderHelp() {
+  const help = [
+    ["Who", "Pick Davey or Sarah & Brenda at the top. Your tours change with it."],
+    ["Days", "Swipe the dates to see any day of the trip."],
+    ["Countdown", "The big clock counts down to the ship sailing (or your flight). Aim to be back on board 30 minutes early."],
+    ["Together", "The blue bars are each person's tour. The times listed are when all three of you are free."],
+    ["Times", "Every time is local to where you are. Back home shows Eastern and Pacific time."],
+    ["Say it", "Tap a word to hear how it sounds."],
+    ["Calendar", "On the Trip tab, tap Add to calendar, then Add All. Your phone will remind you before tours, sailings and flights."],
+    ["Trivia", "One quiz per port. Your best score stays on your phone. Tap Share score to brag in the group text."],
+    ["Home screen", "In Safari tap Share, then Add to Home Screen. It opens full screen and works without Wi-Fi."],
+    ["Changes", "Viking can change times. The ship's daily program always wins."]
+  ];
+  $("#main").innerHTML = `<section class="band"><h1>Help</h1></section><div class="grid">${help.map(([h, p]) => `<section class="card"><h2>${h}</h2><p>${p}</p></section>`).join("")}</div><p class="foot">Made with love by Barrington Music</p>`;
+}
+
+function bindCommon() {
+  const m = $("#main");
+  m.querySelectorAll("[data-say]").forEach(b => b.onclick = () => say(b.dataset.say, b.dataset.lang));
+  m.querySelectorAll("[data-quiz]").forEach(b => b.onclick = () => openQuiz(b.dataset.quiz));
+  m.querySelectorAll(".tip").forEach(b => b.onclick = e => { e.stopPropagation(); showTip(b); });
+}
+
+function showTip(b) {
+  const pop = $("#pop");
+  pop.textContent = b.dataset.tip; pop.hidden = false;
+  const r = b.getBoundingClientRect();
+  pop.style.top = `${r.bottom + 8}px`;
+  pop.style.left = `${Math.max(12, Math.min(innerWidth - pop.offsetWidth - 12, r.left - 120))}px`;
+  setTimeout(() => document.addEventListener("pointerdown", () => { pop.hidden = true; }, { once: true }), 0);
+}
+
+let clockTimer;
+function tickClocks() {
+  clearInterval(clockTimer);
+  const go = () => document.querySelectorAll("[data-tz]").forEach(el => { el.textContent = clock(Date.now(), el.dataset.tz); });
+  go(); clockTimer = setInterval(go, 15000);
+}
+
+if ("serviceWorker" in navigator && window.top === window) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+// Start last, after every helper above is defined.
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
