@@ -78,6 +78,7 @@ main{max-width:1000px;margin:0 auto}
 .arrow{height:2px;background:var(--coral);position:relative}.arrow::after{content:"";position:absolute;right:-1px;top:-5px;border:6px solid transparent;border-left-color:var(--coral)}
 .say{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .say button{display:grid;text-align:left;padding:10px 12px;border-radius:14px;background:light-dark(#fff6d6,#3b3412);min-height:56px}
+.say button.on{background:var(--sun);outline:2px solid var(--coral)}
 .say b{font-size:17px}.say span{font-size:13px;color:var(--soft)}
 .dots{margin:0;padding-left:18px}
 .clocks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -130,6 +131,6 @@ main{max-width:1000px;margin:0 auto}
   <button data-tab="quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/></svg>Quiz</button>
   <button data-tab="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg>Help</button>
 </nav>
-<script type="module" src="app.js?v=16"></script>
+<script type="module" src="app.js?v=17"></script>
 </body>
 </html>

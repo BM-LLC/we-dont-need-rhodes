@@ -48,7 +48,8 @@ export async function playClip(url, text, lang) {
     g.gain.value = 1; src.buffer = b; src.connect(g); g.connect(ctx.destination);
     src.onended = () => { try { src.disconnect(); g.disconnect(); } catch {} if (cur === src) cur = null; };
     src.start(); cur = src;
-  } catch { if (text) say(text, lang); }
+    return b.duration;
+  } catch { if (text) say(text, lang); return 0; }
 }
 // Speak a phrase in its language, if the phone has a voice for it.
 export function say(text, lang) {

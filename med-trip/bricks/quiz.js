@@ -1,6 +1,6 @@
 // Quiz brick: renders a multiple-choice quiz into a container and keeps the best score on the phone.
 // qs: [[question, [choices], correctIndex], ...]
-import { ding, buzz, fanfare } from "./sound.js?v=16";
+import { ding, buzz, fanfare } from "./sound.js?v=17";
 const KEY = "trip-quiz-v1";
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
