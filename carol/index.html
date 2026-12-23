@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Holiday Sheet Music · Barrington Music</title>
+<meta name="description" content="Free Carol of the Bells piano sheet (large print), The Twelve Days of Christmas melody sheet, and a play-along video from Barrington Music.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Free Holiday Sheet Music from Barrington Music">
+<meta property="og:description" content="Carol of the Bells for piano, The Twelve Days of Christmas, and a play-along video. Free to download.">
+<meta property="og:image" content="https://bm-llc.github.io/we-dont-need-rhodes/carol/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://bm-llc.github.io/we-dont-need-rhodes/carol/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Montserrat:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14110c);--card:light-dark(#fbf8f1,#1e1a13);--ink:light-dark(#1c1a28,#f3ecdc);--soft:light-dark(#5e5b66,#bdb4a2);--gold:#b08d3a;--gold2:#c5a04a;--line:light-dark(#e6dcc6,#3a3222)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Montserrat,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:14px;padding-block:14px}
+header img{width:52px;height:52px}
+header b{font:700 18px/1.1 Cinzel,serif;letter-spacing:.02em}
+.hero{padding:40px 0 18px;text-align:center}
+.hero h1{font:700 clamp(32px,6vw,50px)/1.05 Cinzel,serif;margin:0 0 10px}
+.hero p{margin:0;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:22px;padding:22px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.card img{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff;aspect-ratio:8.5/11;object-fit:cover;object-position:top}
+.card h2{font:700 22px/1.15 Cinzel,serif;margin:0}
+.card .meta{margin:0;color:var(--soft);font-size:14px}
+.btn{display:block;text-align:center;background:var(--gold);color:#1c160c;font-weight:700;text-decoration:none;padding:13px 16px;border-radius:999px;min-height:44px}
+.btn:focus-visible,.seg button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.play{padding:10px 0 34px}
+.play h2{font:700 28px/1.1 Cinzel,serif;margin:0 0 12px;text-align:center}
+video{width:100%;border-radius:12px;border:1px solid var(--line);background:#000;display:block}
+.seg{display:flex;justify-content:center;gap:8px;margin:0 0 14px}
+.seg button{font:600 15px Montserrat,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--gold);background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--gold);color:#1c160c}
+.book{border-top:1px solid var(--line);padding:28px 0 40px;text-align:center}
+.book .btn{display:inline-block;padding-inline:28px}
+.book p{margin:0 0 12px;font-weight:600}
+.note{font-size:13px;color:var(--soft);text-align:center;margin:0;padding:10px 0}
+footer{background:light-dark(#1c1a28,#0c0a07);color:#e9e1cf;text-align:center;padding:18px;font-size:13px}
+footer span{color:var(--gold2);font-family:Cinzel,serif;letter-spacing:.25em;display:block;margin-bottom:4px}
+</style>
+</head>
+<body>
+
+<header><div class="wrap"><img src="logo.png" alt="Barrington Music logo"><b>Barrington Music</b></div></header>
+<main class="wrap">
+  <section class="hero">
+    <h1>Free Holiday Sheet Music</h1>
+    <p>Happy Holidays from all of us at Barrington Music.</p>
+  </section>
+  <section class="grid">
+    <article class="card">
+      <img src="carol.jpg" alt="First page of Carol of the Bells piano sheet">
+      <h2>Carol of the Bells</h2>
+      <p class="meta">Piano · Large print · 4 pages</p>
+      <a class="btn" href="carol-of-the-bells-piano-large-print.pdf" download>Download PDF</a>
+    </article>
+    <article class="card">
+      <img src="twelve.jpg" alt="The Twelve Days of Christmas melody sheet">
+      <h2>The Twelve Days of Christmas</h2>
+      <p class="meta">Melody sheet · Key of G · 1 page</p>
+      <a class="btn" href="twelve-days-of-christmas-key-of-g.pdf" download>Download PDF</a>
+    </article>
+  </section>
+  <section class="play">
+    <h2>Play along</h2>
+    <div class="seg" role="group" aria-label="Speed">
+      <button id="sp-full" aria-pressed="true">Full speed</button>
+      <button id="sp-slow" aria-pressed="false">Slow (80 bpm)</button>
+    </div>
+    <video id="vid" controls playsinline preload="metadata" poster="poster.jpg" src="carol-of-the-bells-play-along.mp4"></video>
+  </section>
+  <section class="book">
+    <p>Want to learn it with a teacher?</p>
+    <a class="btn" href="https://www.barringtonmusicri.com/bookonline/?utm_source=carol_page&amp;utm_medium=referral&amp;utm_campaign=holiday_sheets">Book a lesson</a>
+  </section>
+</main>
+<footer><span>FOSTERING TALENT AND POTENTIAL</span>Barrington Music · 33 Kent St, Barrington, RI · 401-247-0008</footer>
+<script>
+{
+const v=document.getElementById('vid'),f=document.getElementById('sp-full'),s=document.getElementById('sp-slow');
+const pick=(slow)=>{f.setAttribute('aria-pressed',!slow);s.setAttribute('aria-pressed',slow);v.src=slow?'carol-of-the-bells-play-along-slow.mp4':'carol-of-the-bells-play-along.mp4';v.load();};
+f.addEventListener('click',()=>pick(false));s.addEventListener('click',()=>pick(true));
+}
+</script>
+</body>
+</html>
