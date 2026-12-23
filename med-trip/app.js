@@ -153,12 +153,14 @@ function timeline(d, sp) {
 }
 
 function seaArt() {
-  return `<svg class="art" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <circle cx="320" cy="70" r="38" fill="#ffd23f"/>
-    <path d="M0 140 Q50 128 100 140 T200 140 T300 140 T400 140 V200 H0Z" fill="#1d7fb8"/>
-    <g fill="#fff"><path d="M70 132 h120 l-14 16 h-94z"/><rect x="96" y="118" width="70" height="14" rx="3"/><rect x="110" y="106" width="40" height="12" rx="3"/><rect x="138" y="94" width="8" height="12" fill="#ff6b4a"/></g>
-    <g fill="#0b4f7a"><circle cx="108" cy="125" r="2"/><circle cx="120" cy="125" r="2"/><circle cx="132" cy="125" r="2"/><circle cx="144" cy="125" r="2"/><circle cx="156" cy="125" r="2"/></g>
-    <path d="M0 158 Q50 146 100 158 T200 158 T300 158 T400 158 V200 H0Z" fill="#0b4f7a"/>
+  return `<svg class="art waves" viewBox="0 0 400 70" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 22 Q50 10 100 22 T200 22 T300 22 T400 22 V70 H0Z" fill="#1d7fb8"/>
+    <path d="M0 40 Q50 28 100 40 T200 40 T300 40 T400 40 V70 H0Z" fill="#0b4f7a"/>
+  </svg>
+  <svg class="art boat" viewBox="0 0 400 110" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <circle cx="330" cy="72" r="34" fill="#ffd23f"/>
+    <g fill="#fff"><path d="M70 72 h120 l-14 16 h-94z"/><rect x="96" y="58" width="70" height="14" rx="3"/><rect x="110" y="46" width="40" height="12" rx="3"/><rect x="138" y="34" width="8" height="12" fill="#ff6b4a"/></g>
+    <g fill="#0b4f7a"><circle cx="108" cy="65" r="2"/><circle cx="120" cy="65" r="2"/><circle cx="132" cy="65" r="2"/><circle cx="144" cy="65" r="2"/><circle cx="156" cy="65" r="2"/></g>
   </svg>`;
 }
 
