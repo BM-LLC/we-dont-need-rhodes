@@ -75,7 +75,6 @@ header{background:color-mix(in srgb,var(--cream) 88%,transparent);color:var(--in
 .tx b{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:20px}
 .tx .tr{color:var(--sea)}
 .qcard span{background:light-dark(#f6e3b0,#4a3d1a);color:light-dark(#5a4100,#f6e3b0)}
-.qb.right{background:var(--olive)}.qb.wrong{background:var(--coral)}
 .qscore{color:var(--coral)}
 .back{background:var(--deep)!important;border-radius:999px}
 #pop{background:var(--deep);color:#fffdf8}
@@ -84,3 +83,22 @@ header{background:color-mix(in srgb,var(--cream) 88%,transparent);color:var(--in
 #tabs{background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
 #tabs button.on{color:var(--coral);background:light-dark(#f6e8dc,#2a2420)}
 a.go{background:var(--coral);color:#fff}a.go.ghost2{background:var(--deep)}
+
+/* Tour details */
+.tourbtn{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:0;min-height:44px}
+.tourbtn .big{margin:0!important}
+.chev{flex:none;width:30px;height:30px;border-radius:50%;background:var(--tile);position:relative;transition:transform .2s}
+.chev::after{content:"";position:absolute;left:50%;top:45%;width:8px;height:8px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:translate(-50%,-50%) rotate(45deg)}
+.tourbtn.open .chev{transform:rotate(180deg)}
+.tourinfo{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.tourinfo .how{font-weight:700;color:var(--sea);margin:0 0 4px!important}
+.tourinfo .dots li{margin:2px 0}
+/* Quiz: one pick reads as one pick */
+.qb{position:relative;border:2px solid transparent;transition:opacity .2s}
+.qb.dim{opacity:.45}
+.qb.picked.right{background:var(--olive);color:#fff}
+.qb.picked.wrong{background:var(--coral);color:#fff}
+.qb.picked::after{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:18px}
+.qb.picked.right::after{content:"✓"}.qb.picked.wrong::after{content:"✗"}
+.qb.answer{background:transparent;border:2px dashed var(--olive);color:var(--ink)}
+.qb.answer::after{content:"Answer";position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--olive)}

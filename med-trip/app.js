@@ -1,18 +1,19 @@
-import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=18";
-import { phrases, sheets, quizzes } from "./trip/data.js?v=18";
+import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=21";
+import { phrases, sheets, quizzes } from "./trip/data.js?v=21";
 import { clock, dateShort, dayName, gapText } from "./bricks/time.js";
 import { countdown, stopAll, bigText } from "./bricks/countdown.js";
 import { track } from "./bricks/schedule.js";
-import { runQuiz, best, totals } from "./bricks/quiz.js?v=18";
-import { unlock, say, playClip } from "./bricks/sound.js?v=18";
-import { clipId } from "./bricks/clips.js?v=18";
+import { runQuiz, best, totals } from "./bricks/quiz.js?v=21";
+import { unlock, say, playClip } from "./bricks/sound.js?v=21";
+import { clipId } from "./bricks/clips.js?v=21";
 import { lockTouch } from "./bricks/touch.js?v=5";
-import { plan, hm } from "./bricks/freetime.js?v=18";
-import { explore } from "./trip/explore.js?v=18";
-import { langs, local, dayTalk } from "./trip/talk.js?v=18";
-import { spots, daySpots, mapsUrl } from "./trip/spots.js?v=18";
-import { kind, pool } from "./trip/kind.js?v=18";
-import { bubble, stopBubble, mix } from "./bricks/bubble.js?v=18";
+import { plan, hm } from "./bricks/freetime.js?v=21";
+import { explore } from "./trip/explore.js?v=21";
+import { langs, local, dayTalk } from "./trip/talk.js?v=21";
+import { spots, daySpots, mapsUrl } from "./trip/spots.js?v=21";
+import { kind, pool } from "./trip/kind.js?v=21";
+import { tourInfo } from "./trip/tours.js?v=21";
+import { bubble, stopBubble, mix } from "./bricks/bubble.js?v=21";
 
 const $ = s => document.querySelector(s);
 const LT = trip.localTz;
@@ -103,11 +104,15 @@ function renderDay() {
   const sp = span(d);
   const cards = [];
 
-  if (tour) cards.push(`<section class="card">
-    <h2>Your tour ${tip("Your own tour today. Times are local.")}</h2>
-    <p class="big">${esc(tour.name)}</p>
+  if (tour) {
+    const ti = tourInfo[tour.name];
+    cards.push(`<section class="card">
+    <h2>Your tour ${tip("Your own tour today. Tap it for details. Times are local.")}</h2>
+    <button class="tourbtn${S.tourOpen ? " open" : ""}" id="tourbtn" aria-expanded="${!!S.tourOpen}"><span class="big">${esc(tour.name)}</span>${ti ? `<span class="chev" aria-hidden="true"></span>` : ""}</button>
     <p class="row"><span>${t(tour.at)} to ${t(tourEnd(tour))}</span><span class="pill" id="tourcd"></span></p>
+    ${ti ? `<div class="tourinfo"${S.tourOpen ? "" : " hidden"}><p class="how">${esc(ti.how)}</p><ul class="dots">${ti.see.map(x => `<li>${esc(x)}</li>`).join("")}</ul><p class="sub">${esc(ti.tip)}</p></div>` : ""}
   </section>`);
+  }
 
   if (d.tours && Object.keys(d.tours).length) {
     const others = trip.people.filter(p => p.id !== S.who && d.tours[p.id]).map(p => `${esc(p.name)}: ${t(d.tours[p.id].at)}`).join(" · ");
@@ -310,6 +315,8 @@ function renderHelp() {
 function bindCommon() {
   const m = $("#main");
   m.querySelectorAll("[data-say]").forEach(b => b.onclick = async () => { const sec = await playClip(`audio/${clipId(b.dataset.say, b.dataset.lang)}.mp3`, b.dataset.say, b.dataset.lang); if (sec) { b.classList.add("on"); setTimeout(() => b.classList.remove("on"), sec * 1000 + 150); } });
+  const tb = m.querySelector("#tourbtn");
+  if (tb) tb.onclick = () => { S.tourOpen = !S.tourOpen; tb.classList.toggle("open", S.tourOpen); tb.setAttribute("aria-expanded", S.tourOpen); const ti = m.querySelector(".tourinfo"); if (ti) ti.hidden = !S.tourOpen; };
   m.querySelectorAll("#cats [data-cat]").forEach(b => b.onclick = () => { S.cat = b.dataset.cat; const y = scrollY; render(); scrollTo(0, y); });
   m.querySelectorAll("#mode [data-mode]").forEach(b => b.onclick = () => { S.mode = b.dataset.mode; put("trip-mode", S.mode); render(); });
   m.querySelectorAll("[data-quiz]").forEach(b => b.onclick = () => openQuiz(b.dataset.quiz));
