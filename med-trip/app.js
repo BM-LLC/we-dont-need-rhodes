@@ -1,13 +1,14 @@
-import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=12";
-import { phrases, sheets, quizzes } from "./trip/data.js?v=12";
+import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=13";
+import { phrases, sheets, quizzes } from "./trip/data.js?v=13";
 import { clock, dateShort, dayName, gapText } from "./bricks/time.js";
 import { countdown, stopAll, bigText } from "./bricks/countdown.js";
 import { track } from "./bricks/schedule.js";
 import { runQuiz, best, totals } from "./bricks/quiz.js?v=5";
 import { unlock, say } from "./bricks/sound.js?v=5";
 import { lockTouch } from "./bricks/touch.js?v=5";
-import { plan, hm } from "./bricks/freetime.js?v=12";
-import { explore } from "./trip/explore.js?v=12";
+import { plan, hm } from "./bricks/freetime.js?v=13";
+import { explore } from "./trip/explore.js?v=13";
+import { langs, local, dayTalk } from "./trip/talk.js?v=13";
 
 const $ = s => document.querySelector(s);
 const LT = trip.localTz;
@@ -24,7 +25,7 @@ function startDay() {
 }
 
 const hot = window.claude?.hot;
-const S = { who: get("trip-who") || "davey", day: startDay(), tab: "today", mode: get("trip-mode") || "tour" };
+const S = { who: get("trip-who") || "davey", day: startDay(), tab: "today", mode: get("trip-mode") || "tour", cat: "Basics" };
 
 function boot(saved) {
   Object.assign(S, saved || {});
@@ -124,11 +125,8 @@ function renderDay() {
 
   if (d.events) cards.push(`<section class="card"><h2>Today</h2><ul class="win">${d.events.map(e => `<li><b>${clockAt(e.at)}</b> ${esc(e.label)}</li>`).join("")}</ul></section>`);
 
-  if (ph) cards.push(`<section class="card">
-    <h2>Say it ${tip("Tap a word to hear it. " + ph.language + ".")}</h2>
-    <div class="say">${[...ph.words, ...((d.nye || d.id === "jan1") && ph.nye ? [ph.nye] : [])].map(([w, m]) => `<button data-say="${esc(w)}" data-lang="${ph.lang}"><b>${esc(w)}</b><span>${esc(m)}</span></button>`).join("")}</div>
-    ${ph.note ? `<p class="sub">${esc(ph.note)}</p>` : ""}
-  </section>`);
+  const tk = talkCard(d);
+  if (tk) cards.push(tk);
 
   const ex = explore[d.id];
   if (ex) cards.push(freeCard(d, ex, tour));
@@ -188,6 +186,22 @@ function seaArt() {
     <g fill="#fff"><path d="M70 72 h120 l-14 16 h-94z"/><rect x="96" y="58" width="70" height="14" rx="3"/><rect x="110" y="46" width="40" height="12" rx="3"/><rect x="138" y="34" width="8" height="12" fill="#ff6b4a"/></g>
     <g fill="#0b4f7a"><circle cx="108" cy="65" r="2"/><circle cx="120" cy="65" r="2"/><circle cx="132" cy="65" r="2"/><circle cx="144" cy="65" r="2"/><circle cx="156" cy="65" r="2"/></g>
   </svg>`;
+}
+
+function talkCard(d) {
+  const dt = dayTalk[d.id]; if (!dt) return "";
+  const L = langs[dt[0]], loc = local[dt[1]];
+  const cats = [...Object.keys(L.cats), "Local"];
+  const cat = cats.includes(S.cat) ? S.cat : "Basics";
+  const rows = cat === "Local" ? loc.words.map(([w, m, v]) => [w, m, v]) : L.cats[cat].map(([w, m]) => [w, m, L.lang]);
+  const help = `Tap a phrase to hear it. Before you fly, download ${L.name} in Google Translate or Apple's Translate app so it works with no signal.`;
+  return `<section class="card">
+    <h2>Say it ${tip(help)}</h2>
+    <div class="chips" id="cats">${cats.map(c => `<button data-cat="${c}" class="${c === cat ? "on" : ""}">${c === "Local" ? esc(loc.title) : c}</button>`).join("")}</div>
+    <div class="say">${rows.map(([w, m, v]) => `<button data-say="${esc(w)}" data-lang="${v}"><b>${esc(w)}</b><span>${esc(m)}</span></button>`).join("")}</div>
+    <a class="go ghost2" href="https://translate.google.com/?sl=en&amp;tl=${L.tl}&amp;op=translate" target="_blank" rel="noopener">Translate anything</a>
+    <p class="sub">Emergency in Europe: 112</p>
+  </section>`;
 }
 
 function spotLine(sp) {
@@ -265,7 +279,8 @@ function renderHelp() {
     ["Together", "The blue bars are each person's tour. The times listed are when all three of you are free."],
     ["Times", "Every time is local to where you are. Back home shows Eastern and Pacific time."],
     ["Free time", "Ideas for each port, timed around your tour. Switch to On our own to plan a day without the tour. Times include getting there and back. Check hours on holidays."],
-    ["Say it", "Tap a word to hear how it sounds."],
+    ["Say it", "Pick a topic, then tap a phrase to hear it. The last tab has local words and slang."],
+    ["Translate", "Before you fly, download Spanish, French and Italian in Google Translate (Settings, Offline translation) or Apple Translate (Settings, Translate, Downloaded languages). Then it works with no signal."],
     ["Calendar", "On the Trip tab, tap Add to calendar, then Add All. Your phone will remind you before tours, sailings and flights."],
     ["Trivia", "One quiz per port. Your best score stays on your phone. Tap Share score to brag in the group text."],
     ["Home screen", "In Safari tap Share, then Add to Home Screen. It opens full screen and works without Wi-Fi."],
@@ -277,6 +292,7 @@ function renderHelp() {
 function bindCommon() {
   const m = $("#main");
   m.querySelectorAll("[data-say]").forEach(b => b.onclick = () => say(b.dataset.say, b.dataset.lang));
+  m.querySelectorAll("#cats [data-cat]").forEach(b => b.onclick = () => { S.cat = b.dataset.cat; const y = scrollY; render(); scrollTo(0, y); });
   m.querySelectorAll("#mode [data-mode]").forEach(b => b.onclick = () => { S.mode = b.dataset.mode; put("trip-mode", S.mode); render(); });
   m.querySelectorAll("[data-quiz]").forEach(b => b.onclick = () => openQuiz(b.dataset.quiz));
   m.querySelectorAll(".tip").forEach(b => b.onclick = e => { e.stopPropagation(); showTip(b); });
