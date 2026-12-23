@@ -54,7 +54,12 @@ function render() {
 }
 
 let daysBuilt = false;
-function pickDay(id) { if (!id || id === S.day) return; S.day = id; render(); }
+function pickDay(id) {
+  if (!id || (id === S.day && S.tab === "today")) return;
+  S.day = id;
+  if (S.tab !== "today") { S.tab = "today"; renderShell(); scrollTo(0, 0); }
+  render();
+}
 function renderDays() {
   const el = $("#days");
   if (!daysBuilt) {
