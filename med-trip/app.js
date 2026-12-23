@@ -1,11 +1,13 @@
-import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=11";
-import { phrases, sheets, quizzes } from "./trip/data.js?v=11";
+import { days, trip, together, span, heroFor, flightsFor, tourEnd } from "./trip/plan.js?v=12";
+import { phrases, sheets, quizzes } from "./trip/data.js?v=12";
 import { clock, dateShort, dayName, gapText } from "./bricks/time.js";
 import { countdown, stopAll, bigText } from "./bricks/countdown.js";
 import { track } from "./bricks/schedule.js";
 import { runQuiz, best, totals } from "./bricks/quiz.js?v=5";
 import { unlock, say } from "./bricks/sound.js?v=5";
 import { lockTouch } from "./bricks/touch.js?v=5";
+import { plan, hm } from "./bricks/freetime.js?v=12";
+import { explore } from "./trip/explore.js?v=12";
 
 const $ = s => document.querySelector(s);
 const LT = trip.localTz;
@@ -22,7 +24,7 @@ function startDay() {
 }
 
 const hot = window.claude?.hot;
-const S = { who: get("trip-who") || "davey", day: startDay(), tab: "today" };
+const S = { who: get("trip-who") || "davey", day: startDay(), tab: "today", mode: get("trip-mode") || "tour" };
 
 function boot(saved) {
   Object.assign(S, saved || {});
@@ -128,7 +130,9 @@ function renderDay() {
     ${ph.note ? `<p class="sub">${esc(ph.note)}</p>` : ""}
   </section>`);
 
-  if (d.sheet) cards.push(`<section class="card"><h2>Don't miss</h2><ul class="dots">${sheets[d.sheet].map(s => `<li>${esc(s)}</li>`).join("")}</ul><p class="sub">Money: euro</p></section>`);
+  const ex = explore[d.id];
+  if (ex) cards.push(freeCard(d, ex, tour));
+  if (d.sheet && !ex?.spots) cards.push(`<section class="card"><h2>Don't miss</h2><ul class="dots">${sheets[d.sheet].map(s => `<li>${esc(s)}</li>`).join("")}</ul><p class="sub">Money: euro</p></section>`);
 
   cards.push(`<section class="card"><h2>Back home</h2><div class="clocks">${trip.homeClocks.map(c => `<div><span>${esc(c.label)}</span><b data-tz="${c.tz}"></b></div>`).join("")}<div><span>Here</span><b data-tz="${d.kind === "fly" && d.id === "dec26" ? "America/New_York" : LT}"></b></div></div></section>`);
 
@@ -186,6 +190,32 @@ function seaArt() {
   </svg>`;
 }
 
+function spotLine(sp) {
+  return `<li><b>${esc(sp.name)}</b><span>${esc(sp.how)} · ${hm(sp.travel)} each way · ${esc(sp.note)}</span></li>`;
+}
+function freeCard(d, ex, tour) {
+  const tipText = "Ideas for your own time. Times include getting there and back. Aim to be back on board well before the ship sails. Holiday hours can change, so check before you go.";
+  if (ex.none) return `<section class="card"><h2>Free time</h2><p>${esc(ex.none)}</p></section>`;
+  const sp = span(d);
+  const start = sp.start;
+  const end = ex.overnight ? new Date(d.date + "T21:00:00+01:00") : addMinutes(d.port.sails, -ex.back);
+  const mode = tour ? S.mode : "own";
+  const toggle = tour ? `<div class="seg" id="mode"><button data-mode="tour" class="${mode === "tour" ? "on" : ""}">With tour</button><button data-mode="own" class="${mode === "own" ? "on" : ""}">On our own</button></div>` : "";
+  let body;
+  if (mode === "tour") {
+    const wins = plan({ span: { start, end }, busy: [{ start: tour.at, end: tourEnd(tour) }], spots: ex.spots });
+    body = wins.map(w => `<div class="fw"><p class="fwh"><b>${t(w.start)} to ${t(w.end)}</b><span class="pill">${hm(w.mins)} free</span></p>${w.fits.length ? `<ul class="spots">${w.fits.slice(0, 3).map(spotLine).join("")}</ul>` : `<p class="sub">A short break. Stay close to the ship.</p>`}</div>`).join("") || `<p class="sub">Your tour fills the time ashore.</p>`;
+  } else {
+    const mins = Math.round((end - start) / 60000);
+    const fits = plan({ span: { start, end }, spots: ex.spots })[0]?.fits || [];
+    body = `<div class="fw"><p class="fwh"><b>${t(start)} to ${t(end)}</b><span class="pill">${hm(mins)} free</span></p><p class="idea">${esc(ex.idea)}</p><ul class="spots">${fits.map(spotLine).join("")}</ul></div>`;
+  }
+  const backLine = ex.overnight ? "Ship stays overnight." : `Back on board by ${t(end)}.`;
+  return `<section class="card"><h2>Free time ${tip(tipText)}</h2>${toggle}${body}
+    <p class="sub">${backLine} ${esc(ex.dock)}${ex.skip ? " " + esc(ex.skip) : ""} Money: euro.</p></section>`;
+}
+const addMinutes = (d, m) => new Date(new Date(d).getTime() + m * 60000);
+
 function renderTrip() {
   const me = trip.people.find(p => p.id === S.who);
   const file = S.who === "davey" ? "cal/davey.ics" : "cal/sarah-brenda.ics";
@@ -234,6 +264,7 @@ function renderHelp() {
     ["Countdown", "The big clock counts down to the ship sailing (or your flight). Aim to be back on board 30 minutes early."],
     ["Together", "The blue bars are each person's tour. The times listed are when all three of you are free."],
     ["Times", "Every time is local to where you are. Back home shows Eastern and Pacific time."],
+    ["Free time", "Ideas for each port, timed around your tour. Switch to On our own to plan a day without the tour. Times include getting there and back. Check hours on holidays."],
     ["Say it", "Tap a word to hear how it sounds."],
     ["Calendar", "On the Trip tab, tap Add to calendar, then Add All. Your phone will remind you before tours, sailings and flights."],
     ["Trivia", "One quiz per port. Your best score stays on your phone. Tap Share score to brag in the group text."],
@@ -246,6 +277,7 @@ function renderHelp() {
 function bindCommon() {
   const m = $("#main");
   m.querySelectorAll("[data-say]").forEach(b => b.onclick = () => say(b.dataset.say, b.dataset.lang));
+  m.querySelectorAll("#mode [data-mode]").forEach(b => b.onclick = () => { S.mode = b.dataset.mode; put("trip-mode", S.mode); render(); });
   m.querySelectorAll("[data-quiz]").forEach(b => b.onclick = () => openQuiz(b.dataset.quiz));
   m.querySelectorAll(".tip").forEach(b => b.onclick = e => { e.stopPropagation(); showTip(b); });
 }
