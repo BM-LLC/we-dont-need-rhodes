@@ -136,3 +136,17 @@ body[data-kind=kaiju] #bar #bFlaps,body[data-kind=kaiju] #bar #bBrake,body[data-
   #fly{grid-column:1/-1;order:10;width:100%;height:54px;margin-top:4px}
   #more .row{gap:8px}#more .src{margin-left:0}
 }
+#pickY{border-color:var(--line)}#pickY:focus{outline:none;border-color:var(--acc);box-shadow:0 0 10px var(--acc)}
+@media (orientation:portrait){#pickS{flex:1 1 0}#pickY{flex:0 0 92px}#startRow #addr{flex:1 1 calc(100% - 50px)}#oattr{bottom:calc(var(--stk) + 76px + env(safe-area-inset-bottom))}}
+#nightBtn,#snowBtn{flex:0 0 38px;height:38px;width:38px;border-radius:19px;border-color:var(--line)}#nightBtn.on{color:#ffd36b;border-color:#ffd36b;box-shadow:0 0 10px #ffd36b}#snowBtn.on{color:#fff;border-color:#fff;box-shadow:0 0 10px #fff}
+/* Boomer Vision: round sight, crosshair, film grain; the old photo straight below */
+#boomer{display:none;position:fixed;inset:0;z-index:2;pointer-events:none;--r:min(46vw,46vh);
+  background:radial-gradient(circle at 50% 50%,transparent calc(var(--r) - 1px),rgba(8,7,5,.94) var(--r),#050403 100%)}
+body.boomer #boomer{display:block}body[data-kind=critter] #boomer{display:none}
+#boomer .bsight{position:absolute;left:50%;top:50%;width:calc(var(--r) * 2);height:calc(var(--r) * 2);transform:translate(-50%,-50%)}
+#boomer text{font:700 3px Orbitron,system-ui,sans-serif;letter-spacing:.6px;fill:#e8e2c8}
+#boomer .bgrain{position:absolute;inset:-50%;opacity:.16;mix-blend-mode:overlay;animation:grain .45s steps(4) infinite;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+body.boomerGray canvas#c{filter:grayscale(1) contrast(1.12)}
+body.boomer #mini{opacity:.85}

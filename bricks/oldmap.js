@@ -31,7 +31,7 @@ export function createOldMap({ scene, geo, terrain, sea }) {
   function patchTerrain() { // grey the normal ground for black-and-white years
     const m = terrain.mesh; if (!m) return;
     m.traverse(o => { const mat = o.material; if (!mat || patched.has(mat)) return; patched.add(mat);
-      mat.onBeforeCompile = sh => { sh.uniforms.uGray = grayU; sh.uniforms.uSnow = snowU; sh.fragmentShader = 'uniform float uGray; uniform float uSnow;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.299,.587,.114))), uGray);\n { float l = dot(diffuseColor.rgb, vec3(.299,.587,.114)); float wet = step(diffuseColor.r + 0.06, diffuseColor.b); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9,.92,.95) * (0.82 + 0.25 * l), uSnow * (1.0 - wet)); }'); };
+      mat.onBeforeCompile = sh => { sh.uniforms.uGray = grayU; sh.uniforms.uSnow = snowU; sh.fragmentShader = 'uniform float uGray; uniform float uSnow;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.299,.587,.114))), uGray);\n { float l = dot(diffuseColor.rgb, vec3(.299,.587,.114)); float wet = step(diffuseColor.r + 0.06, diffuseColor.b); diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(.9,.92,.95) * (0.82 + 0.25 * l), uSnow * (1.0 - wet)); }'); };
       mat.needsUpdate = true; });
   }
   function tileMesh(z, x, y, lift, seg) {

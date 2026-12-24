@@ -44,7 +44,7 @@ const MAT = () => ({
   dark: std({ color: 0x24282d, roughness: 0.55, metalness: 0.3 }),
   rubber: std({ color: 0x141516, roughness: 0.92, metalness: 0 }),
   prop: std({ color: 0x1b1c1e, roughness: 0.45, metalness: 0.2 }),
-  red: new THREE.MeshBasicMaterial({ color: 0xff2a2a }), green: new THREE.MeshBasicMaterial({ color: 0x2aff6a }), white: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+  red: Object.assign(new THREE.MeshBasicMaterial({ color: 0xff2a2a }), { userData: { glow: true } }), green: Object.assign(new THREE.MeshBasicMaterial({ color: 0x2aff6a }), { userData: { glow: true } }), white: Object.assign(new THREE.MeshBasicMaterial({ color: 0xffffff }), { userData: { glow: true } }),
 });
 
 // ---------- shape helpers

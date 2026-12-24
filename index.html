@@ -69,6 +69,9 @@ input[type=range]{width:110px;accent-color:var(--acc);touch-action:pan-x}
 #addr{flex:1 1 40%;height:38px;border-radius:19px;border:1px solid rgba(255,255,255,.25);background:rgba(10,4,30,.6);color:inherit;font:16px Saira,sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text;-webkit-appearance:none;appearance:none}
 #addr.busy{opacity:.6}#addr.ok{border-color:#3dffa0}#addr.bad{border-color:#ff4d6d}#addr::-webkit-search-cancel-button{display:none}
 #addrGo{flex:0 0 38px;height:38px;font-size:20px}
+#pickY{flex:0 0 92px;height:38px;border-radius:19px;border:1px solid rgba(255,255,255,.25);color:#ffd36b;font:700 16px 'Saira Condensed',Saira,sans-serif;padding:0 26px 0 14px;-webkit-appearance:none;appearance:none;background:rgba(10,4,30,.6) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23ffd36b' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 10px center/12px 8px}
+#pickY option{background:#140a30;color:#fff}
+#oattr{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(58px + env(safe-area-inset-bottom));font-size:11px;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none;white-space:nowrap;z-index:3}
 #callsign{width:110px;height:36px;border-radius:18px;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;font:16px Saira;padding:0 12px;-webkit-user-select:text;user-select:text}
 .zone{position:fixed;top:30%;bottom:0;z-index:3}
 #zl{left:0;width:40%}#zr{right:0;width:40%}
@@ -110,7 +113,7 @@ body.noturn #turn{display:none!important}
 @media (max-height:480px){h1{font-size:26px}.chip{height:36px;padding:0 11px;font-size:14px}.card{padding:8px 12px}#fly{height:42px}.row{margin-top:8px}#help dl{font-size:13px}}
 </style>
 <meta name="referrer" content="no-referrer-when-downgrade">
-<link rel="stylesheet" href="bricks/theme.css?v=12242010">
+<link rel="stylesheet" href="bricks/theme.css?v=12242120">
 </head>
 <body data-kind="wing">
 <canvas id="c"></canvas>
@@ -125,7 +128,7 @@ body.noturn #turn{display:none!important}
 </div>
 <div class="ui" id="warn"></div>
 <div class="ui" id="song" hidden></div><div id="flash"></div><div id="scare"></div>
-<div class="ui" id="gattr" hidden><b>Google</b> <span id="gattrTxt"></span></div><div class="ui" id="gnote" hidden></div>
+<div class="ui" id="gattr" hidden><b>Google</b> <span id="gattrTxt"></span></div><div class="ui" id="gnote" hidden></div><div class="ui" id="oattr" hidden></div>
 <div class="ui" id="jam"><b id="jStuck">0 min</b><small>STUCK</small><b id="jMoved">0 ft</b><small>MOVED</small><b>Never</b><small>ETA</small><span id="jMsg"></span></div>
 <div class="ui" id="kaiju"><b id="kCount">0</b><small>SMASHED</small><b id="kCash">$0M</b><small>DAMAGE</small></div>
 <canvas class="ui" id="mini" width="236" height="262"></canvas>
@@ -135,7 +138,7 @@ body.noturn #turn{display:none!important}
 <div class="base" id="br"><div class="knob" id="kr"></div></div>
 <div class="hint" id="hl">Power · Rudder</div><div class="hint" id="hr">Pitch · Bank</div>
 <canvas class="ui" id="att" width="120" height="120"></canvas>
-<div class="ui" id="critTag"></div>
+<div id="boomer"><div class="bgrain"></div><svg class="bsight" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="none" stroke="#e8e2c8" stroke-width=".6"/><circle cx="50" cy="50" r="33" fill="none" stroke="#e8e2c8" stroke-width=".25" stroke-dasharray="1 1.4"/><circle cx="50" cy="50" r="1.2" fill="none" stroke="#ff3d3d" stroke-width=".45"/><path d="M50 2v40M50 58v40M2 50h40M58 50h40" stroke="#e8e2c8" stroke-width=".3"/><path d="M47 30h6M46 20h8M47 70h6M46 80h8M30 47v6M20 46v8M70 47v6M80 46v8" stroke="#e8e2c8" stroke-width=".3"/><text x="50" y="9.5" text-anchor="middle">BOOMER VISION <tspan id="boomYr"></tspan></text></svg></div><div class="ui" id="critTag"></div>
 <div class="ui" id="town"></div>
 <div class="ui" id="bar">
   <button id="bBoost" aria-label="Boost"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button><button id="bHonk">HONK</button><button id="bGear" class="on"><svg viewBox="0 0 24 24"><circle cx="7" cy="17" r="3"/><circle cx="17" cy="17" r="3"/><path d="M7 14V8h10v6"/></svg></button><button id="bFlaps"><svg viewBox="0 0 24 24"><path d="M3 10h13l5 2M3 10l2 6h9"/></svg></button><button id="bBrake"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg></button><button id="bView" aria-label="View"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="bPoop" aria-label="Poop"><svg viewBox="0 0 24 24"><path d="M12 3c2 3 6 7 6 11a6 6 0 0 1-12 0c0-4 4-8 6-11z"/><path d="M9 15c1 1.5 5 1.5 6 0"/></svg></button><button id="bAir" aria-label="Fly again"><svg viewBox="0 0 24 24"><path d="M2 13l9-1 6-7h2l-3 7 6 1-6 1 3 6h-2l-6-6-9-1z"/></svg></button><button id="bStomp" class="kb">STOMP</button><button id="bChomp" class="kb">CHOMP</button><button id="bSpray" class="kb">SPRAY</button><button id="bMusic" class="on">♪</button><button id="bMenu">☰</button>
@@ -146,7 +149,7 @@ body.noturn #turn{display:none!important}
 <div class="over" id="menu" hidden><div class="card">
   <div class="top"><svg class="logo" viewBox="-4 0 108 104" aria-hidden="true"><defs><linearGradient id="ch2" gradientUnits="userSpaceOnUse" x1="0" y1="10" x2="0" y2="90"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#b9f4ff"/><stop offset=".52" stop-color="#ff7ad9"/><stop offset="1" stop-color="#ffd36b"/></linearGradient></defs><g class="stars" fill="#ffd36b"></g><g fill="none" stroke="url(#ch2)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="20" r="7"/><path d="M50 27 V84"/><path d="M33 36 H67"/><path d="M23 60 Q25 84 50 86 Q75 84 77 60"/><path d="M15 66 L23 56 L31 64 M69 64 L77 56 L85 66"/></g></svg><div class="ttl"><h1>WE DON'T NEED RHODES</h1><div class="tagline">OCEAN STATE · FLIGHT</div></div><button class="ib" id="moreBtn" aria-label="Settings">⚙︎</button><button class="ib" data-help aria-label="Help">?</button><button id="fly">FLY</button></div>
   <div class="chips" id="pickV"></div>
-  <div class="row" id="startRow"><select id="pickS" aria-label="Start"></select><input id="addr" type="search" enterkeyhint="go" placeholder="Address" autocomplete="off" autocapitalize="words" spellcheck="false"><button class="ib" id="addrGo" aria-label="Find"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></div>
+  <div class="row" id="startRow"><select id="pickS" aria-label="Start"></select><select id="pickY" aria-label="Year"></select><button class="ib" id="snowBtn" aria-label="Blizzard of 78"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9 4l3 2 3-2M9 20l3-2 3 2"/></svg></button><button class="ib" id="nightBtn" aria-label="Night"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button><input id="addr" type="search" enterkeyhint="go" placeholder="Address" autocomplete="off" autocapitalize="words" spellcheck="false"><button class="ib" id="addrGo" aria-label="Find"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></div>
   <div id="more" hidden>
   <div class="row"><div class="chips" id="pickSens" style="margin:0"></div><label><input type="checkbox" id="optAssist">Auto-level</label><label><input type="checkbox" id="optInvert">Invert</label></div>
   <div class="row"><label>Engine<input type="range" id="volE" min="0" max="100"></label><label>Music<input type="range" id="volM" min="0" max="100"></label><button class="chip" id="nextSong">Next song</button></div>
@@ -188,7 +191,7 @@ setTimeout(function () { if (!window.__started) { var m = document.getElementByI
 </script>
 <script async src="vendor/es-module-shims.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","3d-tiles-renderer/three":"./vendor/3d-tiles-renderer/index.three.js","3d-tiles-renderer/three/plugins":"./vendor/3d-tiles-renderer/index.three-plugins.js","3d-tiles-renderer/core":"./vendor/3d-tiles-renderer/index.core.js","3d-tiles-renderer/core/plugins":"./vendor/3d-tiles-renderer/index.core-plugins.js"}}</script>
-<script type="module" src="app.js?v=12242010"></script>
+<script type="module" src="app.js?v=12242120"></script>
 <script src="/bricks/count.js" data-app="rhodes" async></script>
 </body>
 </html>
