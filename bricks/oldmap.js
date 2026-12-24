@@ -27,7 +27,7 @@ export function createOldMap({ scene, geo, terrain, sea }) {
   const grayU = { value: 0 }, snowU = { value: 0 }, patched = new WeakSet();
   const seaCol = sea && sea.material.color.clone();
   // levels: [zoom, tiles each side of you, lift above ground (m), mesh segments, only below this height (m)]
-  const LV = [[12, 3, 0.6, 16, 1e9], [13, 2, 0.9, 12, 25000], [14, 2, 1.2, 12, 3000], [16, 2, 1.8, 8, 700]];
+  const LV = [[12, 3, 0.6, 16, 1e9], [13, 2, 0.9, 12, 25000], [14, 2, 1.2, 12, 9500], [16, 2, 1.8, 8, 700]];
   function patchTerrain() { // grey the normal ground for black-and-white years
     const m = terrain.mesh; if (!m) return;
     m.traverse(o => { const mat = o.material; if (!mat || patched.has(mat)) return; patched.add(mat);
@@ -46,10 +46,13 @@ export function createOldMap({ scene, geo, terrain, sea }) {
     const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: true, depthTest: !flat, fog: true });
     const m = new THREE.Mesh(g, mat); m.visible = false; m.renderOrder = z;
     const key = svc;
-    loader.load(BASE + svc + '/MapServer/tile/' + z + '/' + y + '/' + x, t => {
+    let tries = 0; const url = BASE + svc + '/MapServer/tile/' + z + '/' + y + '/' + x;
+    const get = () => loader.load(url, t => {
       if (key !== svc || !m.parent) { t.dispose(); return; }
       t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; mat.map = t; mat.needsUpdate = true; m.visible = true; oks++;
-    }, undefined, () => { fails++; if (fails >= 6 && !oks && onFail) { onFail(); onFail = null; } });
+    }, undefined, () => { if (key === svc && m.parent && ++tries < 3) { setTimeout(get, 1500 * tries); return; } // a dropped tile tries again instead of leaving a grey patch
+      fails++; if (fails >= 6 && !oks && onFail) { onFail(); onFail = null; } });
+    get();
     return m;
   }
   function drop(k) { const m = live.get(k); live.delete(k); group.remove(m); m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); }

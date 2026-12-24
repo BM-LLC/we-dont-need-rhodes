@@ -1,6 +1,6 @@
 // Brick: fx — crash explosions and the rare jump scare (an original ghoul, drawn here).
 import * as THREE from 'three';
-import { audioCtx } from './audio.js?v=12242315';
+import { audioCtx } from './audio.js?v=12242320';
 
 function noiseBurst(ctx, dur, f0, f1, vol) {
   const n = ctx.sampleRate * dur, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
