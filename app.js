@@ -1,32 +1,32 @@
 // RI Flight — main app: wires the bricks together.
 import * as THREE from 'three';
-import { makeGeo } from './bricks/geo.js?v=12242235';
-import { createTerrain } from './bricks/terrain.js?v=12242235';
-import { createWorld, LANDMARKS } from './bricks/world.js?v=12242235';
-import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12242235';
-import { WingFlight, HoverFlight } from './bricks/flight.js?v=12242235';
-import { createControls } from './bricks/controls.js?v=12242235';
-import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12242235';
-import { createMusic } from './bricks/music.js?v=12242235';
-import { createMultiplayer } from './bricks/multiplayer.js?v=12242235';
-import { createBuildings } from './bricks/buildings.js?v=12242235';
-import { createTrees } from './bricks/trees.js?v=12242235';
-import { createJam } from './bricks/jam.js?v=12242235';
-import { createCritter } from './bricks/critter.js?v=12242235';
-import { createKaiju } from './bricks/kaiju.js?v=12242235';
-import { notePlay } from './bricks/plays.js?v=12242235';
-import { createGeocoder } from './bricks/geocode.js?v=12242235';
-import { createRoadLabels } from './bricks/roadlabels.js?v=12242235';
-import { createFX } from './bricks/fx.js?v=12242235';
-import { createOldMap, YEARS } from './bricks/oldmap.js?v=12242235';
-import { createEraPins } from './bricks/eras.js?v=12242235';
-import { createNight } from './bricks/night.js?v=12242235';
-import { createWaterFire, WATERFIRE_AT } from './bricks/waterfire.js?v=12242235';
-import { createRockyPoint, ROCKY_AT } from './bricks/rockypoint.js?v=12242235';
-import { createBlizzard } from './bricks/blizzard.js?v=12242235';
-import { createGoogle3D } from './bricks/google3d.js?v=12242235';
-import { openNetRoom, newCode } from './bricks/netroom.js?v=12242235';
-import { GOOGLE_3D_KEY } from './config.js?v=12242235';
+import { makeGeo } from './bricks/geo.js?v=12242300';
+import { createTerrain } from './bricks/terrain.js?v=12242300';
+import { createWorld, LANDMARKS } from './bricks/world.js?v=12242300';
+import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12242300';
+import { WingFlight, HoverFlight } from './bricks/flight.js?v=12242300';
+import { createControls } from './bricks/controls.js?v=12242300';
+import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12242300';
+import { createMusic } from './bricks/music.js?v=12242300';
+import { createMultiplayer } from './bricks/multiplayer.js?v=12242300';
+import { createBuildings } from './bricks/buildings.js?v=12242300';
+import { createTrees } from './bricks/trees.js?v=12242300';
+import { createJam } from './bricks/jam.js?v=12242300';
+import { createCritter } from './bricks/critter.js?v=12242300';
+import { createKaiju } from './bricks/kaiju.js?v=12242300';
+import { notePlay } from './bricks/plays.js?v=12242300';
+import { createGeocoder } from './bricks/geocode.js?v=12242300';
+import { createRoadLabels } from './bricks/roadlabels.js?v=12242300';
+import { createFX } from './bricks/fx.js?v=12242300';
+import { createOldMap, YEARS } from './bricks/oldmap.js?v=12242300';
+import { createEraPins } from './bricks/eras.js?v=12242300';
+import { createNight } from './bricks/night.js?v=12242300';
+import { createWaterFire, WATERFIRE_AT } from './bricks/waterfire.js?v=12242300';
+import { createRockyPoint, ROCKY_AT } from './bricks/rockypoint.js?v=12242300';
+import { createBlizzard } from './bricks/blizzard.js?v=12242300';
+import { createGoogle3D } from './bricks/google3d.js?v=12242300';
+import { openNetRoom, newCode } from './bricks/netroom.js?v=12242300';
+import { GOOGLE_3D_KEY } from './config.js?v=12242300';
 
 const $ = id => document.getElementById(id);
 window.__started = true;
@@ -94,8 +94,8 @@ const crit = createCritter({ scene, terrain, blds, sound: plop });
 const kaiju = createKaiju({ scene, terrain, geo, fx, sound: kaijuSfx }); window.__kaiju = kaiju; window.__crit = crit; window.__scene = scene; window.__pins = pins;
 // main-road name tags (fade in when low) and town-line cards
 let labels = null, roadData = null, towns = null, townT = 0, townNow;
-getJSON('data/roadlabels.json?v=12242235').then(d => { roadData = d; labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; applyNames(); }).catch(() => {});
-getJSON('data/towns.json?v=12242235').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
+getJSON('data/roadlabels.json?v=12242300').then(d => { roadData = d; labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; applyNames(); }).catch(() => {});
+getJSON('data/towns.json?v=12242300').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
 function inPoly(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 function townAt(x, z) { if (!towns) return null; for (const t of towns) for (const r of t.r) { const [x0, x1, z0, z1] = r.b; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && inPoly(r.p, x, z)) return t; } return null; }
 const STATE = { RI: 'Rhode Island', MA: 'Massachusetts', CT: 'Connecticut' };
@@ -511,6 +511,6 @@ function frame() {
   scene.userData.dome.position.copy(cam.position);
   sea.position.x = cam.position.x; sea.position.z = cam.position.z;
   if (window.__camHook) window.__camHook(cam); // test hook (screenshots)
-  renderer.render(scene, cam);
+  if (night.on) night.render(renderer, cam); else renderer.render(scene, cam);
 }
 frame();
