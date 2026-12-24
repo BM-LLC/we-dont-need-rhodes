@@ -1,32 +1,32 @@
 // RI Flight — main app: wires the bricks together.
 import * as THREE from 'three';
-import { makeGeo } from './bricks/geo.js?v=12242300';
-import { createTerrain } from './bricks/terrain.js?v=12242300';
-import { createWorld, LANDMARKS } from './bricks/world.js?v=12242300';
-import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12242300';
-import { WingFlight, HoverFlight } from './bricks/flight.js?v=12242300';
-import { createControls } from './bricks/controls.js?v=12242300';
-import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12242300';
-import { createMusic } from './bricks/music.js?v=12242300';
-import { createMultiplayer } from './bricks/multiplayer.js?v=12242300';
-import { createBuildings } from './bricks/buildings.js?v=12242300';
-import { createTrees } from './bricks/trees.js?v=12242300';
-import { createJam } from './bricks/jam.js?v=12242300';
-import { createCritter } from './bricks/critter.js?v=12242300';
-import { createKaiju } from './bricks/kaiju.js?v=12242300';
-import { notePlay } from './bricks/plays.js?v=12242300';
-import { createGeocoder } from './bricks/geocode.js?v=12242300';
-import { createRoadLabels } from './bricks/roadlabels.js?v=12242300';
-import { createFX } from './bricks/fx.js?v=12242300';
-import { createOldMap, YEARS } from './bricks/oldmap.js?v=12242300';
-import { createEraPins } from './bricks/eras.js?v=12242300';
-import { createNight } from './bricks/night.js?v=12242300';
-import { createWaterFire, WATERFIRE_AT } from './bricks/waterfire.js?v=12242300';
-import { createRockyPoint, ROCKY_AT } from './bricks/rockypoint.js?v=12242300';
-import { createBlizzard } from './bricks/blizzard.js?v=12242300';
-import { createGoogle3D } from './bricks/google3d.js?v=12242300';
-import { openNetRoom, newCode } from './bricks/netroom.js?v=12242300';
-import { GOOGLE_3D_KEY } from './config.js?v=12242300';
+import { makeGeo } from './bricks/geo.js?v=12242315';
+import { createTerrain } from './bricks/terrain.js?v=12242315';
+import { createWorld, LANDMARKS } from './bricks/world.js?v=12242315';
+import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12242315';
+import { WingFlight, HoverFlight } from './bricks/flight.js?v=12242315';
+import { createControls } from './bricks/controls.js?v=12242315';
+import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12242315';
+import { createMusic } from './bricks/music.js?v=12242315';
+import { createMultiplayer } from './bricks/multiplayer.js?v=12242315';
+import { createBuildings } from './bricks/buildings.js?v=12242315';
+import { createTrees } from './bricks/trees.js?v=12242315';
+import { createJam } from './bricks/jam.js?v=12242315';
+import { createCritter } from './bricks/critter.js?v=12242315';
+import { createKaiju } from './bricks/kaiju.js?v=12242315';
+import { notePlay } from './bricks/plays.js?v=12242315';
+import { createGeocoder } from './bricks/geocode.js?v=12242315';
+import { createRoadLabels } from './bricks/roadlabels.js?v=12242315';
+import { createFX } from './bricks/fx.js?v=12242315';
+import { createOldMap, YEARS } from './bricks/oldmap.js?v=12242315';
+import { createEraPins } from './bricks/eras.js?v=12242315';
+import { createNight } from './bricks/night.js?v=12242315';
+import { createWaterFire, WATERFIRE_AT } from './bricks/waterfire.js?v=12242315';
+import { createRockyPoint, ROCKY_AT } from './bricks/rockypoint.js?v=12242315';
+import { createBlizzard } from './bricks/blizzard.js?v=12242315';
+import { createGoogle3D } from './bricks/google3d.js?v=12242315';
+import { openNetRoom, newCode } from './bricks/netroom.js?v=12242315';
+import { GOOGLE_3D_KEY } from './config.js?v=12242315';
 
 const $ = id => document.getElementById(id);
 window.__started = true;
@@ -66,10 +66,10 @@ const fx = createFX({ scene });
 // portrait gets a wider view, the chase camera further back and the picture centre raised above the sticks
 const isPort = () => innerHeight > innerWidth * 1.05;
 const baseFov = () => isPort() ? 78 : 62;
-let view = 0; const BOOM_FOV = 42;
+let view = 0; const BOOM_H = 18288, boomFov = () => { const a = innerWidth / innerHeight; return a < 1 ? 2 * Math.atan(Math.tan(21 * Math.PI / 180) / a) * 180 / Math.PI : 42; }; // Boomer Vision looks down from about 60,000 ft
 function camFrame() { const w = innerWidth, h = innerHeight; cam.aspect = w / h;
   if (isPort() && view !== 2) cam.setViewOffset(w, h, 0, h * 0.12, w, h); else cam.clearViewOffset();
-  cam.fov = view === 2 ? BOOM_FOV : baseFov(); cam.updateProjectionMatrix(); }
+  cam.fov = view === 2 ? boomFov() : baseFov(); cam.near = view === 2 ? 300 : 0.1; cam.updateProjectionMatrix(); } // far-off sight needs a far near plane to keep the photo above the ground
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camFrame(); }
 addEventListener('resize', resize);
 
@@ -94,8 +94,8 @@ const crit = createCritter({ scene, terrain, blds, sound: plop });
 const kaiju = createKaiju({ scene, terrain, geo, fx, sound: kaijuSfx }); window.__kaiju = kaiju; window.__crit = crit; window.__scene = scene; window.__pins = pins;
 // main-road name tags (fade in when low) and town-line cards
 let labels = null, roadData = null, towns = null, townT = 0, townNow;
-getJSON('data/roadlabels.json?v=12242300').then(d => { roadData = d; labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; applyNames(); }).catch(() => {});
-getJSON('data/towns.json?v=12242300').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
+getJSON('data/roadlabels.json?v=12242315').then(d => { roadData = d; labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; applyNames(); }).catch(() => {});
+getJSON('data/towns.json?v=12242315').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
 function inPoly(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 function townAt(x, z) { if (!towns) return null; for (const t of towns) for (const r of t.r) { const [x0, x1, z0, z1] = r.b; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && inPoly(r.p, x, z)) return t; } return null; }
 const STATE = { RI: 'Rhode Island', MA: 'Massachusetts', CT: 'Connecticut' };
@@ -246,7 +246,7 @@ $('loading').hidden = true; $('menu').hidden = false;
 // ---------- controls
 // views: 0 chase, 1 cockpit, 2 Boomer Vision (straight down through a round sight, old-photo years only)
 function setView(v) { view = v; document.body.classList.toggle('cockpit', v === 1); document.body.classList.toggle('boomer', v === 2);
-  document.body.classList.toggle('boomerGray', v === 2 && !!era && !era[3]); $('boomYr').textContent = era ? era[0] : ''; pins.setScale(v === 2 ? 0.55 : 1); camFrame(); }
+  document.body.classList.toggle('boomerGray', v === 2 && !!era && !era[3]); $('boomYr').textContent = era ? era[0] : ''; pins.setScale(v === 2 ? 0.42 : 1); old.setFlat(v === 2); camFrame(); }
 const ctl = createControls({ left: $('zl'), right: $('zr'), knobL: $('kl'), knobR: $('kr'), baseL: $('bl'), baseR: $('br'), onButton });
 ctl.st.sens = pick.sens;
 function onButton(b) {
@@ -408,7 +408,7 @@ function updateCamera(dt) {
   const P = phys.pos;
   model.group.visible = view === 0 && !phys.crashed;
   if (view === 2) { // Boomer Vision: from the aircraft straight down, ahead at the top of the sight
-    const hr2 = phys.hdg * Math.PI / 180; cam.up.set(Math.sin(hr2), 0, -Math.cos(hr2)); cam.position.copy(P); cam.position.y -= 1.5; cam.lookAt(P.x, P.y - 100, P.z); cam.up.set(0, 1, 0); return; }
+    const hr2 = phys.hdg * Math.PI / 180, gy = Math.max(0, terrain.height(P.x, P.z)); cam.up.set(Math.sin(hr2), 0, -Math.cos(hr2)); cam.position.set(P.x, Math.max(gy + BOOM_H, P.y + 200), P.z); cam.lookAt(P.x, P.y - 100, P.z); cam.up.set(0, 1, 0); return; }
   if (view === 1) { const o = COCKPIT[pick.v]; cam.position.set(o[0], o[1], o[2]).applyQuaternion(phys.quat).add(P); cq.copy(phys.quat).multiply(tilt); cam.quaternion.copy(cq); return; }
   const k = isPort() ? 1.15 : 1, d = veh.cam[0] * k, h = veh.cam[1] * k, hr = phys.hdg * Math.PI / 180;
   fw.set(Math.sin(hr), 0, -Math.cos(hr));
@@ -496,8 +496,8 @@ function frame() {
     const agl = phys.pos.y - terrain.height(phys.pos.x, phys.pos.z);
     if (g3dOn) g3d.update(dt, cam.position); else { blds.update(dt, cam.position, agl); trees.update(cam.position, era ? 1e9 : agl); }
     if (!phys.crashed) townTick(dt, phys.pos); if (labels) labels.update(dt, phys.pos, agl, !phys.crashed && !era);
-    if (era) { old.update(dt, phys.pos, agl); pins.update(phys.pos); }
-    const fov = view === 2 ? BOOM_FOV : baseFov() + (phys.boost ? 12 : 0); if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
+    if (era) { old.update(dt, phys.pos, view === 2 ? BOOM_H : agl); pins.update(phys.pos); }
+    const fov = view === 2 ? boomFov() : baseFov() + (phys.boost ? 12 : 0); if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
     mp.send({ n: store.name || 'Pilot', v: pick.v, p: [phys.pos.x, phys.pos.y, phys.pos.z], q: [phys.quat.x, phys.quat.y, phys.quat.z, phys.quat.w], g: phys.gearDown !== false });
     if ((hudT += dt) > 0.1) { hudT = 0; hud(); }
   } else {
@@ -511,6 +511,8 @@ function frame() {
   scene.userData.dome.position.copy(cam.position);
   sea.position.x = cam.position.x; sea.position.z = cam.position.z;
   if (window.__camHook) window.__camHook(cam); // test hook (screenshots)
+  const fg = scene.fog, fn = fg.near, ff = fg.far; if (view === 2 && era && phys) { fg.near = 60000; fg.far = 120000; } // no haze in the high sight
   if (night.on) night.render(renderer, cam); else renderer.render(scene, cam);
+  fg.near = fn; fg.far = ff;
 }
 frame();

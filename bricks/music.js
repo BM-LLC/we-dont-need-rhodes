@@ -1,6 +1,6 @@
 // Brick: music — original 80s synth-rock flight songs, played live with Web Audio.
 // All songs here are written for this game: gated drums, synth bass, power chords, pads and a lead.
-import { audioCtx } from './audio.js?v=12242300';
+import { audioCtx } from './audio.js?v=12242315';
 
 const MINOR = [0, 2, 3, 5, 7, 8, 10];
 const LEVEL = 0.5; // keeps the music a little under the engine at matching slider settings
