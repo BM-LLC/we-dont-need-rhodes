@@ -31,6 +31,14 @@ function facadeTexture(style) {
   }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
+// night: same window grid, walls dark, about half the windows lit warm
+function nightFacade(style) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = style === 'glass' ? '#1b2232' : '#2a2622'; g.fillRect(0, 0, 128, 128);
+  const lit = ['#ffd890', '#ffe7b0', '#f6c56a', '#cfe4ff'], W = style === 'glass' ? [[4, 4, 24, 54], [36, 4, 24, 54], [68, 4, 24, 54], [100, 4, 24, 54]] : [[19, 11, 26, 36], [83, 11, 26, 36]];
+  for (const jo of [0, 64]) for (const [x, y, w, h] of W) { const r = Math.random(); g.fillStyle = r < 0.5 ? lit[(r * 8) | 0] : '#11151d'; g.fillRect(x, y + jo, w, h); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
 const BRICK = [[168, 84, 62], [140, 74, 56], [190, 150, 110], [170, 166, 156], [214, 200, 172], [122, 64, 50]];
 const TOWER = [[214, 220, 228], [176, 186, 198], [200, 186, 160], [230, 230, 226]];
 
@@ -199,5 +207,10 @@ export function createBuildings({ scene: parent, terrain, base = 'data/b/' }) {
     }
     return false;
   }
-  return { update, hit, group: scene };
+  const dayMaps = wallMats.map(m => m.map); let nightMaps = null;
+  function setNight(on) { // lit windows; walls keep their colour tint
+    if (on && !nightMaps) nightMaps = ['glass', 'brick', 'house'].map(nightFacade);
+    wallMats.forEach((m, i) => { m.map = on ? nightMaps[i] : dayMaps[i]; m.userData.glow = on; if (on && m.userData.dayColor) { m.color.copy(m.userData.dayColor); delete m.userData.dayColor; } m.needsUpdate = true; });
+  }
+  return { update, hit, setNight, group: scene };
 }

@@ -1,27 +1,29 @@
 // RI Flight — main app: wires the bricks together.
 import * as THREE from 'three';
-import { makeGeo } from './bricks/geo.js?v=12242030';
-import { createTerrain } from './bricks/terrain.js?v=12242030';
-import { createWorld, LANDMARKS } from './bricks/world.js?v=12242030';
-import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12242030';
-import { WingFlight, HoverFlight } from './bricks/flight.js?v=12242030';
-import { createControls } from './bricks/controls.js?v=12242030';
-import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12242030';
-import { createMusic } from './bricks/music.js?v=12242030';
-import { createMultiplayer } from './bricks/multiplayer.js?v=12242030';
-import { createBuildings } from './bricks/buildings.js?v=12242030';
-import { createTrees } from './bricks/trees.js?v=12242030';
-import { createJam } from './bricks/jam.js?v=12242030';
-import { createCritter } from './bricks/critter.js?v=12242030';
-import { createKaiju } from './bricks/kaiju.js?v=12242030';
-import { createGeocoder } from './bricks/geocode.js?v=12242030';
-import { createRoadLabels } from './bricks/roadlabels.js?v=12242030';
-import { createFX } from './bricks/fx.js?v=12242030';
-import { createOldMap, YEARS } from './bricks/oldmap.js?v=12242030';
-import { createEraPins } from './bricks/eras.js?v=12242030';
-import { createGoogle3D } from './bricks/google3d.js?v=12242030';
-import { openNetRoom, newCode } from './bricks/netroom.js?v=12242030';
-import { GOOGLE_3D_KEY } from '../config.js?v=12242030';
+import { makeGeo } from './bricks/geo.js?v=12242100';
+import { createTerrain } from './bricks/terrain.js?v=12242100';
+import { createWorld, LANDMARKS } from './bricks/world.js?v=12242100';
+import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12242100';
+import { WingFlight, HoverFlight } from './bricks/flight.js?v=12242100';
+import { createControls } from './bricks/controls.js?v=12242100';
+import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12242100';
+import { createMusic } from './bricks/music.js?v=12242100';
+import { createMultiplayer } from './bricks/multiplayer.js?v=12242100';
+import { createBuildings } from './bricks/buildings.js?v=12242100';
+import { createTrees } from './bricks/trees.js?v=12242100';
+import { createJam } from './bricks/jam.js?v=12242100';
+import { createCritter } from './bricks/critter.js?v=12242100';
+import { createKaiju } from './bricks/kaiju.js?v=12242100';
+import { createGeocoder } from './bricks/geocode.js?v=12242100';
+import { createRoadLabels } from './bricks/roadlabels.js?v=12242100';
+import { createFX } from './bricks/fx.js?v=12242100';
+import { createOldMap, YEARS } from './bricks/oldmap.js?v=12242100';
+import { createEraPins } from './bricks/eras.js?v=12242100';
+import { createNight } from './bricks/night.js?v=12242100';
+import { createWaterFire, WATERFIRE_AT } from './bricks/waterfire.js?v=12242100';
+import { createGoogle3D } from './bricks/google3d.js?v=12242100';
+import { openNetRoom, newCode } from './bricks/netroom.js?v=12242100';
+import { GOOGLE_3D_KEY } from '../config.js?v=12242100';
 
 const $ = id => document.getElementById(id);
 window.__started = true;
@@ -61,10 +63,12 @@ const fx = createFX({ scene });
 // portrait gets a wider view, the chase camera further back and the picture centre raised above the sticks
 const isPort = () => innerHeight > innerWidth * 1.05;
 const baseFov = () => isPort() ? 78 : 62;
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h;
-  if (isPort()) cam.setViewOffset(w, h, 0, h * 0.12, w, h); else cam.clearViewOffset();
-  cam.fov = baseFov(); cam.updateProjectionMatrix(); }
-addEventListener('resize', resize); resize();
+let view = 0; const BOOM_FOV = 42;
+function camFrame() { const w = innerWidth, h = innerHeight; cam.aspect = w / h;
+  if (isPort() && view !== 2) cam.setViewOffset(w, h, 0, h * 0.12, w, h); else cam.clearViewOffset();
+  cam.fov = view === 2 ? BOOM_FOV : baseFov(); cam.updateProjectionMatrix(); }
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camFrame(); }
+addEventListener('resize', resize);
 
 // ---------- load map
 const getJSON = async u => (await fetch(u)).json();
@@ -80,14 +84,15 @@ world.populate();
 const blds = createBuildings({ scene: mapRoot, terrain });
 const old = createOldMap({ scene: mapRoot, geo, terrain, sea }), pins = createEraPins({ scene, geo, terrain }); // old photos + lost places
 let era = null; // the YEARS row in use while flying, null = today
+const night = createNight({ scene, fog: scene.fog }), wf = createWaterFire({ scene, geo, terrain }); // night mode + WaterFire
 const trees = await createTrees({ scene: mapRoot, terrain, geo, url: 'data/trees.png' });
 const jam = createJam({ scene, geo, world, terrain }); window.__jam = jam; // test hook
 const crit = createCritter({ scene, terrain, blds, sound: plop });
-const kaiju = createKaiju({ scene, terrain, geo, fx, sound: kaijuSfx }); window.__kaiju = kaiju; window.__crit = crit;
+const kaiju = createKaiju({ scene, terrain, geo, fx, sound: kaijuSfx }); window.__kaiju = kaiju; window.__crit = crit; window.__scene = scene;
 // main-road name tags (fade in when low) and town-line cards
 let labels = null, roadData = null, towns = null, townT = 0, townNow;
-getJSON('data/roadlabels.json?v=12242030').then(d => { roadData = d; labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; }).catch(() => {});
-getJSON('data/towns.json?v=12242030').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
+getJSON('data/roadlabels.json?v=12242100').then(d => { roadData = d; labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; }).catch(() => {});
+getJSON('data/towns.json?v=12242100').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
 function inPoly(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 function townAt(x, z) { if (!towns) return null; for (const t of towns) for (const r of t.r) { const [x0, x1, z0, z1] = r.b; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && inPoly(r.p, x, z)) return t; } return null; }
 const STATE = { RI: 'Rhode Island', MA: 'Massachusetts', CT: 'Connecticut' };
@@ -98,6 +103,7 @@ function townTick(dt, pos) {
   el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
 }
 window.__townAt = townAt; // test hook
+window.__tp = (la, lo, agl) => { if (!phys) return; const c = geo.toWorld(la, lo); phys.pos.set(c.x, terrain.height(c.x, c.z) + agl, c.z); }; // test hook
 window.__crashNow = () => { if (phys && running) phys.crashed = 'Test crash'; }; // test hook
 const CRIT = { bird: ['Height · Turn', 'Speed · Turn', 'Gull'], boat: ['Turn', 'Throttle · Steer', 'Boat'] };
 crit.onMode(m => { document.body.dataset.crit = m; const t = CRIT[m]; $('hl').textContent = t[0]; $('hr').textContent = t[1]; $('critTag').textContent = t[2]; showHints(); });
@@ -145,6 +151,8 @@ const ICON = { prop: 'M2 12h20M12 12V6M8 6h8M9 16h6M12 12v4', jet: 'M2 13l9-1 6-
   jam: 'M2 16h20M4 16q8-10 16 0M8 12v4M16 12v4M5 20h3M16 20h3', kaiju: 'M3 13q9-11 18 0q-9 5-18 0M5 13q7 2 14 0M9 7V4M15 7V4M9 17l-1 4M15 17l1 4' };
 const tileOf = (k, n) => `<svg viewBox="0 0 24 24"><path d="${ICON[k] || ICON.prop}"/></svg><small>${n.toUpperCase()}</small>`;
 chips($('pickV'), [...Object.entries(VEHICLES).map(([k, v]) => [k, tileOf(k, v.name === 'Seaplane' ? 'Float' : v.name)]), ['jam', tileOf('jam', 'Bridge')], ['kaiju', tileOf('kaiju', 'Quahog')]], 'v', null, 'tile');
+pick.night = !!store.night; $('nightBtn').classList.toggle('on', pick.night);
+$('nightBtn').onclick = () => { pick.night = !pick.night; store.night = pick.night; save(); $('nightBtn').classList.toggle('on', pick.night); fillStarts(); };
 $('moreBtn').onclick = () => { $('more').hidden = !$('more').hidden; $('moreBtn').classList.toggle('on', !$('more').hidden); };
 LANDMARKS.forEach(([n, la, lo], i) => SPAWNS.push({ id: 'lm' + i, label: '★ ' + n, lm: [la, lo] })); // every landmark is a starting point
 // start spot: one compact dropdown (start points, airports, landmarks, last address) plus an address box
@@ -155,9 +163,11 @@ function fillStarts() {
   const grp = (label, list) => list.length ? `<optgroup label="${label}">${list.map(s => `<option value="${s.id}">${esc(s.label)}</option>`).join('')}</optgroup>` : '';
   const addr = store.addr ? [{ id: 'addr', label: '📍 ' + store.addr.label }] : [];
   const yr = (YEARS.find(r => r[0] === pick.y) || YEARS[0]), lost = pick.y && pick.y !== 'Today' ? pins.open(yr[2]) : [];
-  $('pickS').innerHTML = grp(yr[0], lost.map(L => ({ id: 'era' + LOSTIX(L), label: L.n + ' · ' + L.at.split(',')[0] }))) + grp('Address', addr) + grp('Start', SPAWNS.filter(s => s.air)) + grp('Airports', SPAWNS.filter(s => AIRPORT_IDS.has(s.id))) + grp('Landmarks', SPAWNS.filter(s => s.lm).map(s => ({ id: s.id, label: s.label.replace(/^★ /, '') })));
+  const tonight = pick.night ? [{ id: 'wf', label: 'WaterFire' }] : [];
+  $('pickS').innerHTML = grp('Tonight', tonight) + grp(yr[0], lost.map(L => ({ id: 'era' + LOSTIX(L), label: L.n + ' · ' + L.at.split(',')[0] }))) + grp('Address', addr) + grp('Start', SPAWNS.filter(s => s.air)) + grp('Airports', SPAWNS.filter(s => AIRPORT_IDS.has(s.id))) + grp('Landmarks', SPAWNS.filter(s => s.lm).map(s => ({ id: s.id, label: s.label.replace(/^★ /, '') })));
   if (pick.s === 'addr' && !store.addr) pick.s = 'bay';
   if (/^era/.test(pick.s) && !lost.includes(pins.list[+pick.s.slice(3)])) pick.s = 'city';
+  if (pick.s === 'wf' && !pick.night) pick.s = 'city';
   $('pickS').value = pick.s; if ($('pickS').value !== pick.s) { pick.s = 'bay'; $('pickS').value = 'bay'; }
 }
 // year: today or an old RIGIS photo year; lost places open that year become start points
@@ -228,13 +238,15 @@ let gNoteT = 0; function gNote(t, ms = 6000) { $('gnote').textContent = t; $('gn
 $('loading').hidden = true; $('menu').hidden = false;
 
 // ---------- controls
-let view = 0;
+// views: 0 chase, 1 cockpit, 2 Boomer Vision (straight down through a round sight, old-photo years only)
+function setView(v) { view = v; document.body.classList.toggle('cockpit', v === 1); document.body.classList.toggle('boomer', v === 2);
+  document.body.classList.toggle('boomerGray', v === 2 && !!era && !era[3]); $('boomYr').textContent = era ? era[0] : ''; pins.setScale(v === 2 ? 0.55 : 1); camFrame(); }
 const ctl = createControls({ left: $('zl'), right: $('zr'), knobL: $('kl'), knobR: $('kr'), baseL: $('bl'), baseR: $('br'), onButton });
 ctl.st.sens = pick.sens;
 function onButton(b) {
   if (b === 'flaps') { ctl.st.flaps = !ctl.st.flaps; $('bFlaps').classList.toggle('on', ctl.st.flaps); }
   if (b === 'gear') { ctl.st.gear = !ctl.st.gear; $('bGear').classList.toggle('on', ctl.st.gear); }
-  if (b === 'view') { view = (view + 1) % 2; document.body.classList.toggle('cockpit', view === 1); }
+  if (b === 'view') setView(era ? [2, 0, 1][(([2, 0, 1].indexOf(view)) + 1) % 3] : (view + 1) % 2);
   if (b === 'menu') openMenu();
 }
 $('bFlaps').onclick = () => onButton('flaps'); $('bGear').onclick = () => onButton('gear'); $('bView').onclick = () => onButton('view'); $('bMenu').onclick = () => onButton('menu');
@@ -276,9 +288,14 @@ $('mpJoin').onclick = () => (net && net.host ? leaveNet() : goNet(false));
 // ---------- flying
 let veh = null, phys = null, model = null, engine = null, running = false;
 function spawnFor(id, p) {
+  if (id === 'wf') { // WaterFire: come up the Providence River from Crawford St toward the Waterplace basin
+    const c = geo.toWorld(WATERFIRE_AT[0], WATERFIRE_AT[1]), wing = p.kind === 'wing', back = wing ? 1500 : p.sound === 'drone' ? 260 : 480, H = 313, d = geo.dir(H);
+    const x = c.x - d.x * back, z = c.z - d.z * back, gh = Math.max(terrain.height(x, z), 0);
+    return { x, z, y: gh + (wing ? 230 : p.sound === "drone" ? 45 : 140), hdg: H, ground: false, speed: wing ? p.vref * 1.7 : 0 };
+  }
   const eraL = /^era/.test(id) ? pins.list[+id.slice(3)] : null;
-  const s = SPAWNS.find(q => q.id === id) || ((id === 'addr' && store.addr) || eraL ? {} : SPAWNS[0]);
-  const lm = eraL ? eraL.ll : id === 'addr' && store.addr ? [store.addr.lat, store.addr.lon] : s.lm;
+  const s = SPAWNS.find(q => q.id === id) || ((id === 'addr' && store.addr) || eraL || id === 'wf' ? {} : SPAWNS[0]);
+  const lm = id === 'wf' ? WATERFIRE_AT : eraL ? eraL.ll : id === 'addr' && store.addr ? [store.addr.lat, store.addr.lon] : s.lm;
   if (lm) { // start in the air a little south of the landmark or address, facing it
     const c = geo.toWorld(lm[0], lm[1]), wing = p.kind === 'wing', back = wing ? 1400 : p.sound === 'drone' ? 120 : 400;
     const x = c.x, z = c.z + back, gh = Math.max(terrain.height(x, z), terrain.height(c.x, c.z), 0);
@@ -294,16 +311,24 @@ function spawnFor(id, p) {
 let jamOn = false, kaijuOn = false, hintT = 0;
 // stick labels show for a few seconds at the start, then fade away
 function showHints() { for (const id of ['hl', 'hr']) { $(id).style.transition = 'none'; $(id).style.opacity = 1; } clearTimeout(hintT); hintT = setTimeout(() => { for (const id of ['hl', 'hr']) { $(id).style.transition = 'opacity 1s'; $(id).style.opacity = 0; } }, 5000); }
+const lightsRig = () => ({ dome: scene.userData.dome, hemi, sun });
+function setNight(on) { // lit windows and orange street ribbon first, so the dimming sweep leaves them bright
+  if (!on) night.set(false, lightsRig());
+  blds.setNight(on); wf.set(on); const r = world.roads;
+  if (r) { if (on) { r.material.userData.day = r.material.userData.day || r.material.color.getHex(); r.material.color.set(0xa8743c); r.material.userData.glow = true; }
+    else if (r.material.userData.day !== undefined) { r.material.color.setHex(r.material.userData.day); r.material.userData.glow = false; } }
+  if (on) night.set(true, lightsRig());
+}
 function setEra(row) { // old photos on/off, modern buildings and road names hidden in old years
-  era = row || null; old.set(era && era[1], era && era[3], () => gNote("Old photos didn't load", 8000)); pins.setYear(era ? era[2] : null);
-  if (era) blds.group.visible = false; $('oattr').hidden = !era; if (era) $('oattr').textContent = era[0] + ' photos: RIGIS / URI EDC';
+  const had = !!era; era = row || null; if (era && !had) setView(2); else if (!era && view === 2) setView(0); else if (era) setView(view); old.set(era && era[1], era && era[3], () => gNote("Old photos didn't load", 8000)); pins.setYear(era ? era[2] : null);
+  if (era) blds.group.visible = false; if (world.roads) world.roads.visible = !era; $('oattr').hidden = !era; if (era) $('oattr').textContent = era[0] + ' photos: RIGIS / URI EDC';
 }
 function start(at) {
-  townNow = undefined; gOff = 0; gT = 1; crit.stop(); delete document.body.dataset.crit;
+  setNight(false); townNow = undefined; gOff = 0; gT = 1; crit.stop(); delete document.body.dataset.crit;
   kaijuOn = false; kaiju.stop(); blds.group.visible = true; setEra(pick.v === 'jam' || pick.v === 'kaiju' ? null : YEARS.find(r => r[0] === pick.y && r[1]));
   if (pick.v === 'kaiju') { // quahog mode: rise out of the river and wreck the city
     if (model) { scene.remove(model.group); model = null; } if (engine) engine.set(0, 0, 0); jamOn = false; jam.stop(); mood(false);
-    kaijuOn = true; blds.group.visible = false; kaiju.start(); ctl.st.mode = 'hover'; document.body.dataset.kind = 'kaiju'; phys = null;
+    kaijuOn = true; blds.group.visible = false; kaiju.start(); if (pick.night) setNight(true); ctl.st.mode = 'hover'; document.body.dataset.kind = 'kaiju'; phys = null;
     $('hl').textContent = 'Turn'; $('hr').textContent = 'Walk · Turn'; showHints(); camInit = true; $('crash').hidden = true; running = true; return;
   }
   if (pick.v === 'jam') {
@@ -311,7 +336,7 @@ function start(at) {
     jamOn = true; jam.start(); mood(true); fx.rearm(); ctl.st.mode = 'car'; document.body.dataset.kind = 'car'; phys = null;
     $('hl').textContent = ''; $('hr').textContent = ''; showHints(); camInit = true; $('crash').hidden = true; running = true; return;
   }
-  jamOn = false; jam.stop(); mood(false);
+  jamOn = false; jam.stop(); mood(false); if (pick.night) setNight(true); if (world.roads) world.roads.visible = !era; // after jam.stop, which shows the highway ribbon again
   const p = VEHICLES[pick.v];
   if (model) scene.remove(model.group);
   model = buildModel(pick.v); scene.add(model.group);
@@ -340,7 +365,7 @@ $('fly').onclick = () => {
 };
 $('again').onclick = () => start();
 $('toMenu').onclick = () => openMenu();
-function openMenu() { setEra(null); kaiju.stop(); kaijuOn = false; blds.group.visible = true; crit.stop(); setGoogle(false); running = false; jamOn = false; jam.stop(); mood(false); if (engine) engine.set(0, 0, 0); mp.idle(); $('crash').hidden = true; $('menu').hidden = false; }
+function openMenu() { setNight(false); setEra(null); kaiju.stop(); kaijuOn = false; blds.group.visible = true; crit.stop(); setGoogle(false); running = false; jamOn = false; jam.stop(); mood(false); if (engine) engine.set(0, 0, 0); mp.idle(); $('crash').hidden = true; $('menu').hidden = false; }
 
 // ---------- camera
 let camInit = true; const tv = new THREE.Vector3(), lk = new THREE.Vector3(), fw = new THREE.Vector3(), cq = new THREE.Quaternion();
@@ -349,6 +374,8 @@ const tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.08, 0, 0));
 function updateCamera(dt) {
   const P = phys.pos;
   model.group.visible = view === 0 && !phys.crashed;
+  if (view === 2) { // Boomer Vision: from the aircraft straight down, ahead at the top of the sight
+    const hr2 = phys.hdg * Math.PI / 180; cam.up.set(Math.sin(hr2), 0, -Math.cos(hr2)); cam.position.copy(P); cam.position.y -= 1.5; cam.lookAt(P.x, P.y - 100, P.z); cam.up.set(0, 1, 0); return; }
   if (view === 1) { const o = COCKPIT[pick.v]; cam.position.set(o[0], o[1], o[2]).applyQuaternion(phys.quat).add(P); cq.copy(phys.quat).multiply(tilt); cam.quaternion.copy(cq); return; }
   const k = isPort() ? 1.15 : 1, d = veh.cam[0] * k, h = veh.cam[1] * k, hr = phys.hdg * Math.PI / 180;
   fw.set(Math.sin(hr), 0, -Math.cos(hr));
@@ -417,7 +444,7 @@ function frame() {
   } else if (running && crit.active) {
     crit.step(dt, ctl.read(dt)); crit.camera(cam, dt, camInit); camInit = false;
     const agl = Math.max(2, cam.position.y - terrain.height(cam.position.x, cam.position.z));
-    if (g3dOn) g3d.update(dt, cam.position); else { blds.update(dt, cam.position, agl); trees.update(cam.position, agl); }
+    if (g3dOn) g3d.update(dt, cam.position); else { blds.update(dt, cam.position, agl); trees.update(cam.position, era ? 1e9 : agl); }
     if ((hudT += dt) > 0.1) { hudT = 0; miniMap(crit.pos, crit.hdg * 180 / Math.PI); }
     townTick(dt, crit.pos); if (labels) labels.update(dt, crit.pos, agl, !era); if (era) { old.update(dt, cam.position, agl); pins.update(crit.pos); }
   } else if (running && phys) {
@@ -434,10 +461,10 @@ function frame() {
     if (!phys.crashed) engine.set(phys.throttle, phys.speed);
     updateCamera(dt);
     const agl = phys.pos.y - terrain.height(phys.pos.x, phys.pos.z);
-    if (g3dOn) g3d.update(dt, cam.position); else { blds.update(dt, cam.position, agl); trees.update(cam.position, agl); }
+    if (g3dOn) g3d.update(dt, cam.position); else { blds.update(dt, cam.position, agl); trees.update(cam.position, era ? 1e9 : agl); }
     if (!phys.crashed) townTick(dt, phys.pos); if (labels) labels.update(dt, phys.pos, agl, !phys.crashed && !era);
     if (era) { old.update(dt, phys.pos, agl); pins.update(phys.pos); }
-    const fov = baseFov() + (phys.boost ? 12 : 0); if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
+    const fov = view === 2 ? BOOM_FOV : baseFov() + (phys.boost ? 12 : 0); if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
     mp.send({ n: store.name || 'Pilot', v: pick.v, p: [phys.pos.x, phys.pos.y, phys.pos.z], q: [phys.quat.x, phys.quat.y, phys.quat.z, phys.quat.w], g: phys.gearDown !== false });
     if ((hudT += dt) > 0.1) { hudT = 0; hud(); }
   } else {
@@ -445,6 +472,7 @@ function frame() {
     cam.position.set(c.x + Math.cos(t) * 26000, 7000, c.z + Math.sin(t) * 26000); cam.lookAt(c.x, 0, c.z);
     if (labels) labels.update(dt, cam.position, 1e5, false);
   }
+  night.update(dt, cam); wf.update(dt, cam.position);
   fx.watch(dt, false, false); fx.update(dt); // watch() only animates a crash scare now
   mp.update(dt, cam, innerWidth, innerHeight);
   scene.userData.dome.position.copy(cam.position);

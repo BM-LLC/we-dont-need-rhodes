@@ -35,6 +35,7 @@ export function createEraPins({ scene, geo, terrain }) {
     group, list: LOST,
     open(y) { return y == null ? [] : LOST.filter(L => y >= L.from && y <= L.to); },
     setYear(y) { year = y; group.visible = y != null; for (const p of pins) p.g.visible = y != null && y >= p.L.from && y <= p.L.to; },
+    setScale(k) { for (const p of pins) p.s.scale.set(0.3 * k, 0.094 * k, 1); }, // smaller labels in the round sight
     update(pos) { if (year == null) return; for (const p of pins) { const d = Math.hypot(p.x - pos.x, p.z - pos.z); p.s.visible = d < 9000; } },
   };
 }
