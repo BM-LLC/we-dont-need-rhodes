@@ -1,25 +1,25 @@
 // RI Flight — main app: wires the bricks together.
 import * as THREE from 'three';
-import { makeGeo } from './bricks/geo.js?v=12202140';
-import { createTerrain } from './bricks/terrain.js?v=12202140';
-import { createWorld, LANDMARKS } from './bricks/world.js?v=12202140';
-import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12202140';
-import { WingFlight, HoverFlight } from './bricks/flight.js?v=12202140';
-import { createControls } from './bricks/controls.js?v=12202140';
-import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12202140';
-import { createMusic } from './bricks/music.js?v=12202140';
-import { createMultiplayer } from './bricks/multiplayer.js?v=12202140';
-import { createBuildings } from './bricks/buildings.js?v=12202140';
-import { createTrees } from './bricks/trees.js?v=12202140';
-import { createJam } from './bricks/jam.js?v=12202140';
-import { createCritter } from './bricks/critter.js?v=12202140';
-import { createKaiju } from './bricks/kaiju.js?v=12202140';
-import { createGeocoder } from './bricks/geocode.js?v=12202140';
-import { createRoadLabels } from './bricks/roadlabels.js?v=12202140';
-import { createFX } from './bricks/fx.js?v=12202140';
-import { createGoogle3D } from './bricks/google3d.js?v=12202140';
-import { openNetRoom, newCode } from './bricks/netroom.js?v=12202140';
-import { GOOGLE_3D_KEY } from './config.js?v=12202140';
+import { makeGeo } from './bricks/geo.js?v=12242010';
+import { createTerrain } from './bricks/terrain.js?v=12242010';
+import { createWorld, LANDMARKS } from './bricks/world.js?v=12242010';
+import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12242010';
+import { WingFlight, HoverFlight } from './bricks/flight.js?v=12242010';
+import { createControls } from './bricks/controls.js?v=12242010';
+import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12242010';
+import { createMusic } from './bricks/music.js?v=12242010';
+import { createMultiplayer } from './bricks/multiplayer.js?v=12242010';
+import { createBuildings } from './bricks/buildings.js?v=12242010';
+import { createTrees } from './bricks/trees.js?v=12242010';
+import { createJam } from './bricks/jam.js?v=12242010';
+import { createCritter } from './bricks/critter.js?v=12242010';
+import { createKaiju } from './bricks/kaiju.js?v=12242010';
+import { createGeocoder } from './bricks/geocode.js?v=12242010';
+import { createRoadLabels } from './bricks/roadlabels.js?v=12242010';
+import { createFX } from './bricks/fx.js?v=12242010';
+import { createGoogle3D } from './bricks/google3d.js?v=12242010';
+import { openNetRoom, newCode } from './bricks/netroom.js?v=12242010';
+import { GOOGLE_3D_KEY } from './config.js?v=12242010';
 
 const $ = id => document.getElementById(id);
 window.__started = true;
@@ -56,7 +56,12 @@ sea.rotation.x = -Math.PI / 2; sea.position.y = -1.5;
 // everything from our own free map lives in mapRoot, so Google 3D mode can hide it in one go
 const mapRoot = new THREE.Group(); scene.add(mapRoot); mapRoot.add(sea);
 const fx = createFX({ scene });
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+// portrait gets a wider view, the chase camera further back and the picture centre raised above the sticks
+const isPort = () => innerHeight > innerWidth * 1.05;
+const baseFov = () => isPort() ? 78 : 62;
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h;
+  if (isPort()) cam.setViewOffset(w, h, 0, h * 0.12, w, h); else cam.clearViewOffset();
+  cam.fov = baseFov(); cam.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
 // ---------- load map
@@ -77,8 +82,8 @@ const crit = createCritter({ scene, terrain, blds, sound: plop });
 const kaiju = createKaiju({ scene, terrain, geo, fx, sound: kaijuSfx }); window.__kaiju = kaiju; window.__crit = crit;
 // main-road name tags (fade in when low) and town-line cards
 let labels = null, roadData = null, towns = null, townT = 0, townNow;
-getJSON('data/roadlabels.json?v=12202140').then(d => { roadData = d; labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; }).catch(() => {});
-getJSON('data/towns.json?v=12202140').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
+getJSON('data/roadlabels.json?v=12242010').then(d => { roadData = d; labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; }).catch(() => {});
+getJSON('data/towns.json?v=12242010').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
 function inPoly(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 function townAt(x, z) { if (!towns) return null; for (const t of towns) for (const r of t.r) { const [x0, x1, z0, z1] = r.b; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && inPoly(r.p, x, z)) return t; } return null; }
 const STATE = { RI: 'Rhode Island', MA: 'Massachusetts', CT: 'Connecticut' };
@@ -329,7 +334,7 @@ function updateCamera(dt) {
   const P = phys.pos;
   model.group.visible = view === 0 && !phys.crashed;
   if (view === 1) { const o = COCKPIT[pick.v]; cam.position.set(o[0], o[1], o[2]).applyQuaternion(phys.quat).add(P); cq.copy(phys.quat).multiply(tilt); cam.quaternion.copy(cq); return; }
-  const [d, h] = veh.cam, hr = phys.hdg * Math.PI / 180;
+  const k = isPort() ? 1.15 : 1, d = veh.cam[0] * k, h = veh.cam[1] * k, hr = phys.hdg * Math.PI / 180;
   fw.set(Math.sin(hr), 0, -Math.cos(hr));
   tv.copy(P).addScaledVector(fw, -d); tv.y += h;
   if (camInit) { cam.position.copy(tv); camInit = false; } else cam.position.lerp(tv, 1 - Math.exp(-dt * 6));
@@ -415,7 +420,7 @@ function frame() {
     const agl = phys.pos.y - terrain.height(phys.pos.x, phys.pos.z);
     if (g3dOn) g3d.update(dt, cam.position); else { blds.update(dt, cam.position, agl); trees.update(cam.position, agl); }
     if (!phys.crashed) townTick(dt, phys.pos); if (labels) labels.update(dt, phys.pos, agl, !phys.crashed);
-    const fov = phys.boost ? 74 : 62; if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
+    const fov = baseFov() + (phys.boost ? 12 : 0); if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
     mp.send({ n: store.name || 'Pilot', v: pick.v, p: [phys.pos.x, phys.pos.y, phys.pos.z], q: [phys.quat.x, phys.quat.y, phys.quat.z, phys.quat.w], g: phys.gearDown !== false });
     if ((hudT += dt) > 0.1) { hudT = 0; hud(); }
   } else {
