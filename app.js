@@ -1,32 +1,32 @@
 // RI Flight — main app: wires the bricks together.
 import * as THREE from 'three';
-import { makeGeo } from './bricks/geo.js?v=12242320';
-import { createTerrain } from './bricks/terrain.js?v=12242320';
-import { createWorld, LANDMARKS } from './bricks/world.js?v=12242320';
-import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12242320';
-import { WingFlight, HoverFlight } from './bricks/flight.js?v=12242320';
-import { createControls } from './bricks/controls.js?v=12242320';
-import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12242320';
-import { createMusic } from './bricks/music.js?v=12242320';
-import { createMultiplayer } from './bricks/multiplayer.js?v=12242320';
-import { createBuildings } from './bricks/buildings.js?v=12242320';
-import { createTrees } from './bricks/trees.js?v=12242320';
-import { createJam } from './bricks/jam.js?v=12242320';
-import { createCritter } from './bricks/critter.js?v=12242320';
-import { createKaiju } from './bricks/kaiju.js?v=12242320';
-import { notePlay } from './bricks/plays.js?v=12242320';
-import { createGeocoder } from './bricks/geocode.js?v=12242320';
-import { createRoadLabels } from './bricks/roadlabels.js?v=12242320';
-import { createFX } from './bricks/fx.js?v=12242320';
-import { createOldMap, YEARS } from './bricks/oldmap.js?v=12242320';
-import { createEraPins } from './bricks/eras.js?v=12242320';
-import { createNight } from './bricks/night.js?v=12242320';
-import { createWaterFire, WATERFIRE_AT } from './bricks/waterfire.js?v=12242320';
-import { createRockyPoint, ROCKY_AT } from './bricks/rockypoint.js?v=12242320';
-import { createBlizzard } from './bricks/blizzard.js?v=12242320';
-import { createGoogle3D } from './bricks/google3d.js?v=12242320';
-import { openNetRoom, newCode } from './bricks/netroom.js?v=12242320';
-import { GOOGLE_3D_KEY } from './config.js?v=12242320';
+import { makeGeo } from './bricks/geo.js?v=12242335';
+import { createTerrain } from './bricks/terrain.js?v=12242335';
+import { createWorld, LANDMARKS } from './bricks/world.js?v=12242335';
+import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12242335';
+import { WingFlight, HoverFlight } from './bricks/flight.js?v=12242335';
+import { createControls } from './bricks/controls.js?v=12242335';
+import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12242335';
+import { createMusic } from './bricks/music.js?v=12242335';
+import { createMultiplayer } from './bricks/multiplayer.js?v=12242335';
+import { createBuildings } from './bricks/buildings.js?v=12242335';
+import { createTrees } from './bricks/trees.js?v=12242335';
+import { createJam } from './bricks/jam.js?v=12242335';
+import { createCritter } from './bricks/critter.js?v=12242335';
+import { createKaiju } from './bricks/kaiju.js?v=12242335';
+import { notePlay } from './bricks/plays.js?v=12242335';
+import { createGeocoder } from './bricks/geocode.js?v=12242335';
+import { createRoadLabels } from './bricks/roadlabels.js?v=12242335';
+import { createFX } from './bricks/fx.js?v=12242335';
+import { createOldMap, YEARS } from './bricks/oldmap.js?v=12242335';
+import { createEraPins } from './bricks/eras.js?v=12242335';
+import { createNight } from './bricks/night.js?v=12242335';
+import { createWaterFire, WATERFIRE_AT } from './bricks/waterfire.js?v=12242335';
+import { createRockyPoint, ROCKY_AT } from './bricks/rockypoint.js?v=12242335';
+import { createBlizzard } from './bricks/blizzard.js?v=12242335';
+import { createGoogle3D } from './bricks/google3d.js?v=12242335';
+import { openNetRoom, newCode } from './bricks/netroom.js?v=12242335';
+import { GOOGLE_3D_KEY } from './config.js?v=12242335';
 
 const $ = id => document.getElementById(id);
 window.__started = true;
@@ -94,8 +94,8 @@ const crit = createCritter({ scene, terrain, blds, sound: plop });
 const kaiju = createKaiju({ scene, terrain, geo, fx, sound: kaijuSfx }); window.__kaiju = kaiju; window.__crit = crit; window.__scene = scene; window.__pins = pins;
 // main-road name tags (fade in when low) and town-line cards
 let labels = null, roadData = null, towns = null, townT = 0, townNow;
-getJSON('data/roadlabels.json?v=12242320').then(d => { roadData = d; labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; applyNames(); }).catch(() => {});
-getJSON('data/towns.json?v=12242320').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
+getJSON('data/roadlabels.json?v=12242335').then(d => { roadData = d; labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; applyNames(); }).catch(() => {});
+getJSON('data/towns.json?v=12242335').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
 function inPoly(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 function townAt(x, z) { if (!towns) return null; for (const t of towns) for (const r of t.r) { const [x0, x1, z0, z1] = r.b; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && inPoly(r.p, x, z)) return t; } return null; }
 const STATE = { RI: 'Rhode Island', MA: 'Massachusetts', CT: 'Connecticut' };
@@ -223,9 +223,16 @@ function applyHD() { renderer.setPixelRatio(Math.min(devicePixelRatio, hdOn() ? 
 applyHD();
 $('optHD').onchange = () => { store.hd = $('optHD').checked; save(); applyHD(); };
 const gTerrain = { height: (x, z) => terrain.height(x, z) + gOff, water: (x, z) => terrain.water(x, z) }; // physics ground on Google's surface
+// under Google 3D, keep our own ground and sea just below Google's surface, so a spot Google hasn't loaded shows our map, not a grey hole
+let under = false; const underHid = new Map();
+function underlay(on) {
+  if (on === under) return; under = on;
+  if (on) { for (const c of mapRoot.children) if (c !== terrain.mesh && c !== sea) { underHid.set(c, c.visible); c.visible = false; } }
+  else { for (const [c, v] of underHid) c.visible = v; underHid.clear(); mapRoot.position.y = 0; }
+}
 function setGoogle(on) {
   g3dOn = on && !!g3d && !g3d.failed;
-  mapRoot.visible = !(g3dOn && g3dShown); if (g3d) g3d.visible = g3dOn; // keep our map up until Google's tiles have had a moment to arrive
+  underlay(g3dOn && g3dShown); if (g3d) g3d.visible = g3dOn; // keep our map up until Google's tiles have had a moment to arrive
   $('gattr').hidden = !g3dOn;
 }
 async function startGoogle() {
@@ -484,6 +491,7 @@ function frame() {
     const c = ctl.read(dt); acc += dt;
     if (g3dOn && g3d.groundAt && (gT += dt) > 0.2) { gT = 0; const P = phys.pos, y = g3d.groundAt(P.x, P.z); if (y !== null) { const d = y - terrain.height(P.x, P.z); if (Math.abs(d) < 80) gOff += (d - gOff) * 0.6; } }
     if (!g3dOn) gOff = 0;
+    if (under) mapRoot.position.y = Math.min(gOff, 0) - 25;
     while (acc >= STEP) { phys.step(STEP, c, gOff ? gTerrain : terrain); acc -= STEP; }
     model.group.position.copy(phys.pos); model.group.quaternion.copy(phys.quat);
     for (const w of model.gear) w.visible = phys.gearDown !== false;

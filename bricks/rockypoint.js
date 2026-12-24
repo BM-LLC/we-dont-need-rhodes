@@ -3,7 +3,7 @@
 // pool and pier; the Skyliner's upper station and the midway rides are read off the RIGIS 1988 aerial photo.
 // Ride names on the midway aren't known, so they're plain spinning rides. The arch's facing is our guess.
 import * as THREE from 'three';
-import { labelTex } from './eras.js?v=12242320';
+import { labelTex } from './eras.js?v=12242335';
 export const ROCKY_AT = [41.68840, -71.36817];
 const P = {
   arch: [41.68771, -71.36820], skyLo: [41.68840, -71.36817], skyHi: [41.68953, -71.36984],
