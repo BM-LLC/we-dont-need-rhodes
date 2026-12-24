@@ -14,6 +14,7 @@ import { createTrees } from './bricks/trees.js?v=12242120';
 import { createJam } from './bricks/jam.js?v=12242120';
 import { createCritter } from './bricks/critter.js?v=12242120';
 import { createKaiju } from './bricks/kaiju.js?v=12242120';
+import { notePlay } from './bricks/plays.js?v=12242120';
 import { createGeocoder } from './bricks/geocode.js?v=12242120';
 import { createRoadLabels } from './bricks/roadlabels.js?v=12242120';
 import { createFX } from './bricks/fx.js?v=12242120';
@@ -337,6 +338,7 @@ function setEra(row) { // old photos on/off, modern buildings and road names hid
   if (era) blds.group.visible = false; if (world.roads) world.roads.visible = !era; $('oattr').hidden = !era; if (era) $('oattr').textContent = era[0] + ' photos: RIGIS / URI EDC';
 }
 function start(at) {
+  if (!at) { const sp = pick.v === 'jam' || pick.v === 'kaiju' ? null : SPAWNS.find(q => q.id === pick.s); notePlay(pick.v, pick.s === 'addr' ? 'Address' : sp ? sp.label.replace(/^★ /, '') : ''); }
   setSnow(false); setNight(false); townNow = undefined; gOff = 0; gT = 1; crit.stop(); delete document.body.dataset.crit;
   kaijuOn = false; kaiju.stop(); blds.group.visible = true; setEra(pick.v === 'jam' || pick.v === 'kaiju' ? null : YEARS.find(r => r[0] === pick.y && r[1]));
   if (pick.v === 'kaiju') { // quahog mode: rise out of the river and wreck the city
