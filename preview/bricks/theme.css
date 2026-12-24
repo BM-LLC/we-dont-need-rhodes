@@ -137,8 +137,8 @@ body[data-kind=kaiju] #bar #bFlaps,body[data-kind=kaiju] #bar #bBrake,body[data-
   #more .row{gap:8px}#more .src{margin-left:0}
 }
 #pickY{border-color:var(--line)}#pickY:focus{outline:none;border-color:var(--acc);box-shadow:0 0 10px var(--acc)}
-@media (orientation:portrait){#pickS{flex:1 1 0}#pickY{flex:0 0 96px}#startRow #addr{flex:1 1 calc(100% - 50px)}#oattr{bottom:calc(var(--stk) + 76px + env(safe-area-inset-bottom))}}
-#nightBtn{flex:0 0 38px;height:38px;width:38px;border-radius:19px;border-color:var(--line)}#nightBtn.on{color:#ffd36b;border-color:#ffd36b;box-shadow:0 0 10px #ffd36b}
+@media (orientation:portrait){#pickS{flex:1 1 0}#pickY{flex:0 0 92px}#startRow #addr{flex:1 1 calc(100% - 50px)}#oattr{bottom:calc(var(--stk) + 76px + env(safe-area-inset-bottom))}}
+#nightBtn,#snowBtn{flex:0 0 38px;height:38px;width:38px;border-radius:19px;border-color:var(--line)}#nightBtn.on{color:#ffd36b;border-color:#ffd36b;box-shadow:0 0 10px #ffd36b}#snowBtn.on{color:#fff;border-color:#fff;box-shadow:0 0 10px #fff}
 /* Boomer Vision: round sight, crosshair, film grain; the old photo straight below */
 #boomer{display:none;position:fixed;inset:0;z-index:2;pointer-events:none;--r:min(46vw,46vh);
   background:radial-gradient(circle at 50% 50%,transparent calc(var(--r) - 1px),rgba(8,7,5,.94) var(--r),#050403 100%)}

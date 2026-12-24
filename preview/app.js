@@ -1,30 +1,31 @@
 // RI Flight — main app: wires the bricks together.
 import * as THREE from 'three';
-import { makeGeo } from './bricks/geo.js?v=12242115';
-import { createTerrain } from './bricks/terrain.js?v=12242115';
-import { createWorld, LANDMARKS } from './bricks/world.js?v=12242115';
-import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12242115';
-import { WingFlight, HoverFlight } from './bricks/flight.js?v=12242115';
-import { createControls } from './bricks/controls.js?v=12242115';
-import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12242115';
-import { createMusic } from './bricks/music.js?v=12242115';
-import { createMultiplayer } from './bricks/multiplayer.js?v=12242115';
-import { createBuildings } from './bricks/buildings.js?v=12242115';
-import { createTrees } from './bricks/trees.js?v=12242115';
-import { createJam } from './bricks/jam.js?v=12242115';
-import { createCritter } from './bricks/critter.js?v=12242115';
-import { createKaiju } from './bricks/kaiju.js?v=12242115';
-import { createGeocoder } from './bricks/geocode.js?v=12242115';
-import { createRoadLabels } from './bricks/roadlabels.js?v=12242115';
-import { createFX } from './bricks/fx.js?v=12242115';
-import { createOldMap, YEARS } from './bricks/oldmap.js?v=12242115';
-import { createEraPins } from './bricks/eras.js?v=12242115';
-import { createNight } from './bricks/night.js?v=12242115';
-import { createWaterFire, WATERFIRE_AT } from './bricks/waterfire.js?v=12242115';
-import { createRockyPoint, ROCKY_AT } from './bricks/rockypoint.js?v=12242115';
-import { createGoogle3D } from './bricks/google3d.js?v=12242115';
-import { openNetRoom, newCode } from './bricks/netroom.js?v=12242115';
-import { GOOGLE_3D_KEY } from '../config.js?v=12242115';
+import { makeGeo } from './bricks/geo.js?v=12242125';
+import { createTerrain } from './bricks/terrain.js?v=12242125';
+import { createWorld, LANDMARKS } from './bricks/world.js?v=12242125';
+import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12242125';
+import { WingFlight, HoverFlight } from './bricks/flight.js?v=12242125';
+import { createControls } from './bricks/controls.js?v=12242125';
+import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12242125';
+import { createMusic } from './bricks/music.js?v=12242125';
+import { createMultiplayer } from './bricks/multiplayer.js?v=12242125';
+import { createBuildings } from './bricks/buildings.js?v=12242125';
+import { createTrees } from './bricks/trees.js?v=12242125';
+import { createJam } from './bricks/jam.js?v=12242125';
+import { createCritter } from './bricks/critter.js?v=12242125';
+import { createKaiju } from './bricks/kaiju.js?v=12242125';
+import { createGeocoder } from './bricks/geocode.js?v=12242125';
+import { createRoadLabels } from './bricks/roadlabels.js?v=12242125';
+import { createFX } from './bricks/fx.js?v=12242125';
+import { createOldMap, YEARS } from './bricks/oldmap.js?v=12242125';
+import { createEraPins } from './bricks/eras.js?v=12242125';
+import { createNight } from './bricks/night.js?v=12242125';
+import { createWaterFire, WATERFIRE_AT } from './bricks/waterfire.js?v=12242125';
+import { createRockyPoint, ROCKY_AT } from './bricks/rockypoint.js?v=12242125';
+import { createBlizzard } from './bricks/blizzard.js?v=12242125';
+import { createGoogle3D } from './bricks/google3d.js?v=12242125';
+import { openNetRoom, newCode } from './bricks/netroom.js?v=12242125';
+import { GOOGLE_3D_KEY } from '../config.js?v=12242125';
 
 const $ = id => document.getElementById(id);
 window.__started = true;
@@ -85,15 +86,15 @@ world.populate();
 const blds = createBuildings({ scene: mapRoot, terrain });
 const old = createOldMap({ scene: mapRoot, geo, terrain, sea }), pins = createEraPins({ scene, geo, terrain }); // old photos + lost places
 let era = null; // the YEARS row in use while flying, null = today
-const night = createNight({ scene, fog: scene.fog }), wf = createWaterFire({ scene, geo, terrain }), rocky = createRockyPoint({ scene: mapRoot, geo, terrain }); // night mode + WaterFire
+const night = createNight({ scene, fog: scene.fog }), wf = createWaterFire({ scene, geo, terrain }), rocky = createRockyPoint({ scene: mapRoot, geo, terrain }), bliz = createBlizzard({ scene, geo, terrain }); // night mode + WaterFire
 const trees = await createTrees({ scene: mapRoot, terrain, geo, url: 'data/trees.png' });
 const jam = createJam({ scene, geo, world, terrain }); window.__jam = jam; // test hook
 const crit = createCritter({ scene, terrain, blds, sound: plop });
 const kaiju = createKaiju({ scene, terrain, geo, fx, sound: kaijuSfx }); window.__kaiju = kaiju; window.__crit = crit; window.__scene = scene;
 // main-road name tags (fade in when low) and town-line cards
 let labels = null, roadData = null, towns = null, townT = 0, townNow;
-getJSON('data/roadlabels.json?v=12242115').then(d => { roadData = d; labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; }).catch(() => {});
-getJSON('data/towns.json?v=12242115').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
+getJSON('data/roadlabels.json?v=12242125').then(d => { roadData = d; labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; }).catch(() => {});
+getJSON('data/towns.json?v=12242125').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
 function inPoly(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 function townAt(x, z) { if (!towns) return null; for (const t of towns) for (const r of t.r) { const [x0, x1, z0, z1] = r.b; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && inPoly(r.p, x, z)) return t; } return null; }
 const STATE = { RI: 'Rhode Island', MA: 'Massachusetts', CT: 'Connecticut' };
@@ -153,6 +154,8 @@ const ICON = { prop: 'M2 12h20M12 12V6M8 6h8M9 16h6M12 12v4', jet: 'M2 13l9-1 6-
 const tileOf = (k, n) => `<svg viewBox="0 0 24 24"><path d="${ICON[k] || ICON.prop}"/></svg><small>${n.toUpperCase()}</small>`;
 chips($('pickV'), [...Object.entries(VEHICLES).map(([k, v]) => [k, tileOf(k, v.name === 'Seaplane' ? 'Float' : v.name)]), ['jam', tileOf('jam', 'Bridge')], ['kaiju', tileOf('kaiju', 'Quahog')]], 'v', null, 'tile');
 pick.night = !!store.night; $('nightBtn').classList.toggle('on', pick.night);
+pick.snow = !!store.snow; $('snowBtn').classList.toggle('on', pick.snow);
+$('snowBtn').onclick = () => { pick.snow = !pick.snow; store.snow = pick.snow; save(); $('snowBtn').classList.toggle('on', pick.snow); };
 $('nightBtn').onclick = () => { pick.night = !pick.night; store.night = pick.night; save(); $('nightBtn').classList.toggle('on', pick.night); fillStarts(); };
 $('moreBtn').onclick = () => { $('more').hidden = !$('more').hidden; $('moreBtn').classList.toggle('on', !$('more').hidden); };
 LANDMARKS.forEach(([n, la, lo], i) => SPAWNS.push({ id: 'lm' + i, label: '★ ' + n, lm: [la, lo] })); // every landmark is a starting point
@@ -225,7 +228,7 @@ function setGoogle(on) {
   $('gattr').hidden = !g3dOn;
 }
 async function startGoogle() {
-  if (!$('optG3d').checked || !gkey || pick.v === 'jam' || pick.v === 'kaiju' || (pick.y && pick.y !== 'Today')) { setGoogle(false); return; } // the bridge mode uses its own detailed scenery
+  if (!$('optG3d').checked || !gkey || pick.v === 'jam' || pick.v === 'kaiju' || pick.snow || (pick.y && pick.y !== 'Today')) { setGoogle(false); return; } // the bridge mode uses its own detailed scenery
   if (g3d && !g3d.failed && g3d.key === gkey) { setGoogle(true); return; }
   if (g3d) { g3d.dispose(); g3d = null; }
   try {
@@ -318,6 +321,10 @@ let jamOn = false, kaijuOn = false, hintT = 0;
 // stick labels show for a few seconds at the start, then fade away
 function showHints() { for (const id of ['hl', 'hr']) { $(id).style.transition = 'none'; $(id).style.opacity = 1; } clearTimeout(hintT); hintT = setTimeout(() => { for (const id of ['hl', 'hr']) { $(id).style.transition = 'opacity 1s'; $(id).style.opacity = 0; } }, 5000); }
 const lightsRig = () => ({ dome: scene.userData.dome, hemi, sun });
+function setSnow(on) { // Blizzard of '78: snow on ground and roofs, whiteout, stuck cars
+  bliz.set(on, { dome: scene.userData.dome, fog: scene.fog, dark: night.on }); old.setSnow(on); blds.setSnow(on);
+  const r = world.roads; if (r && !night.on) { if (on) { r.material.userData.snowDay = r.material.color.getHex(); r.material.color.set(0xc8ccd3); } else if (r.material.userData.snowDay !== undefined) { r.material.color.setHex(r.material.userData.snowDay); delete r.material.userData.snowDay; } }
+}
 function setNight(on) { // lit windows and orange street ribbon first, so the dimming sweep leaves them bright
   if (!on) night.set(false, lightsRig());
   blds.setNight(on); wf.set(on); const r = world.roads;
@@ -330,11 +337,11 @@ function setEra(row) { // old photos on/off, modern buildings and road names hid
   if (era) blds.group.visible = false; if (world.roads) world.roads.visible = !era; $('oattr').hidden = !era; if (era) $('oattr').textContent = era[0] + ' photos: RIGIS / URI EDC';
 }
 function start(at) {
-  setNight(false); townNow = undefined; gOff = 0; gT = 1; crit.stop(); delete document.body.dataset.crit;
+  setSnow(false); setNight(false); townNow = undefined; gOff = 0; gT = 1; crit.stop(); delete document.body.dataset.crit;
   kaijuOn = false; kaiju.stop(); blds.group.visible = true; setEra(pick.v === 'jam' || pick.v === 'kaiju' ? null : YEARS.find(r => r[0] === pick.y && r[1]));
   if (pick.v === 'kaiju') { // quahog mode: rise out of the river and wreck the city
     if (model) { scene.remove(model.group); model = null; } if (engine) engine.set(0, 0, 0); jamOn = false; jam.stop(); mood(false);
-    kaijuOn = true; blds.group.visible = false; kaiju.start(); if (pick.night) setNight(true); ctl.st.mode = 'hover'; document.body.dataset.kind = 'kaiju'; phys = null;
+    kaijuOn = true; blds.group.visible = false; kaiju.start(); if (pick.night) setNight(true); if (pick.snow) setSnow(true); ctl.st.mode = 'hover'; document.body.dataset.kind = 'kaiju'; phys = null;
     $('hl').textContent = 'Turn'; $('hr').textContent = 'Walk · Turn'; showHints(); camInit = true; $('crash').hidden = true; running = true; return;
   }
   if (pick.v === 'jam') {
@@ -342,7 +349,7 @@ function start(at) {
     jamOn = true; jam.start(); mood(true); fx.rearm(); ctl.st.mode = 'car'; document.body.dataset.kind = 'car'; phys = null;
     $('hl').textContent = ''; $('hr').textContent = ''; showHints(); camInit = true; $('crash').hidden = true; running = true; return;
   }
-  jamOn = false; jam.stop(); mood(false); if (pick.night) setNight(true); if (world.roads) world.roads.visible = !era; // after jam.stop, which shows the highway ribbon again
+  jamOn = false; jam.stop(); mood(false); if (pick.night) setNight(true); if (pick.snow) setSnow(true); if (world.roads) world.roads.visible = !era; // after jam.stop, which shows the highway ribbon again
   const p = VEHICLES[pick.v];
   if (model) scene.remove(model.group);
   model = buildModel(pick.v); scene.add(model.group);
@@ -371,7 +378,7 @@ $('fly').onclick = () => {
 };
 $('again').onclick = () => start();
 $('toMenu').onclick = () => openMenu();
-function openMenu() { setNight(false); setEra(null); kaiju.stop(); kaijuOn = false; blds.group.visible = true; crit.stop(); setGoogle(false); running = false; jamOn = false; jam.stop(); mood(false); if (engine) engine.set(0, 0, 0); mp.idle(); $('crash').hidden = true; $('menu').hidden = false; }
+function openMenu() { setSnow(false); setNight(false); setEra(null); kaiju.stop(); kaijuOn = false; blds.group.visible = true; crit.stop(); setGoogle(false); running = false; jamOn = false; jam.stop(); mood(false); if (engine) engine.set(0, 0, 0); mp.idle(); $('crash').hidden = true; $('menu').hidden = false; }
 
 // ---------- camera
 let camInit = true; const tv = new THREE.Vector3(), lk = new THREE.Vector3(), fw = new THREE.Vector3(), cq = new THREE.Quaternion();
@@ -478,7 +485,7 @@ function frame() {
     cam.position.set(c.x + Math.cos(t) * 26000, 7000, c.z + Math.sin(t) * 26000); cam.lookAt(c.x, 0, c.z);
     if (labels) labels.update(dt, cam.position, 1e5, false);
   }
-  night.update(dt, cam); wf.update(dt, cam.position); rocky.update(dt);
+  night.update(dt, cam); wf.update(dt, cam.position); rocky.update(dt); bliz.update(dt, cam);
   fx.watch(dt, false, false); fx.update(dt); // watch() only animates a crash scare now
   mp.update(dt, cam, innerWidth, innerHeight);
   scene.userData.dome.position.copy(cam.position);

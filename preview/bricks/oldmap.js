@@ -24,14 +24,14 @@ export function createOldMap({ scene, geo, terrain, sea }) {
   const group = new THREE.Group(); group.visible = false; scene.add(group);
   const loader = new THREE.TextureLoader(); loader.setCrossOrigin('anonymous');
   const live = new Map(); let svc = null, gray = 0, tAcc = 9, fails = 0, oks = 0, onFail = null;
-  const grayU = { value: 0 }, patched = new WeakSet();
+  const grayU = { value: 0 }, snowU = { value: 0 }, patched = new WeakSet();
   const seaCol = sea && sea.material.color.clone();
   // levels: [zoom, tiles each side of you, lift above ground (m), mesh segments, only below this height (m)]
   const LV = [[12, 3, 0.6, 16, 1e9], [14, 2, 1.2, 12, 3000], [16, 2, 1.8, 8, 700]];
   function patchTerrain() { // grey the normal ground for black-and-white years
     const m = terrain.mesh; if (!m) return;
     m.traverse(o => { const mat = o.material; if (!mat || patched.has(mat)) return; patched.add(mat);
-      mat.onBeforeCompile = sh => { sh.uniforms.uGray = grayU; sh.fragmentShader = 'uniform float uGray;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.299,.587,.114))), uGray);'); };
+      mat.onBeforeCompile = sh => { sh.uniforms.uGray = grayU; sh.uniforms.uSnow = snowU; sh.fragmentShader = 'uniform float uGray; uniform float uSnow;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.299,.587,.114))), uGray);\n { float l = dot(diffuseColor.rgb, vec3(.299,.587,.114)); float wet = step(diffuseColor.r + 0.06, diffuseColor.b); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9,.92,.95) * (0.82 + 0.25 * l), uSnow * (1.0 - wet)); }'); };
       mat.needsUpdate = true; });
   }
   function tileMesh(z, x, y, lift, seg) {
@@ -62,6 +62,7 @@ export function createOldMap({ scene, geo, terrain, sea }) {
       patchTerrain(); gray = svc && bw ? 1 : 0; grayU.value = gray;
       if (sea && seaCol) sea.material.color.copy(gray ? new THREE.Color(0x7c8487) : seaCol);
     },
+    setSnow(v) { patchTerrain(); snowU.value = v ? 1 : 0; }, // Blizzard of '78: snow on the ground (not on water)
     update(dt, pos, agl) {
       if (!svc || (tAcc += dt) < 0.4) return; tAcc = 0;
       const { lat, lon } = geo.toLatLon(pos.x, pos.z), want = new Set();

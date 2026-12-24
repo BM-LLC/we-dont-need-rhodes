@@ -212,5 +212,7 @@ export function createBuildings({ scene: parent, terrain, base = 'data/b/' }) {
     if (on && !nightMaps) nightMaps = ['glass', 'brick', 'house'].map(nightFacade);
     wallMats.forEach((m, i) => { m.map = on ? nightMaps[i] : dayMaps[i]; m.userData.glow = on; if (on && m.userData.dayColor) { m.color.copy(m.userData.dayColor); delete m.userData.dayColor; } m.needsUpdate = true; });
   }
-  return { update, hit, setNight, group: scene };
+  const snowU = { value: 0 }; roofMats.forEach(m => { m.onBeforeCompile = sh => { sh.uniforms.uSnow = snowU; sh.fragmentShader = 'uniform float uSnow;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.95,.98), uSnow * .85);'); }; m.needsUpdate = true; });
+  const setSnow = on => { snowU.value = on ? 1 : 0; }; // snow on every roof
+  return { update, hit, setNight, setSnow, group: scene };
 }
