@@ -6,11 +6,11 @@
 import { YEARS } from './bricks/oldmap.js';
 import { LOST } from './bricks/eras.js';
 const BASE = 'https://maps.edc.uri.edu/arcgis/rest/services/Atlas_imageryBaseMapsEarthCover/';
-const Z = +(new URLSearchParams(location.search).get('z') || 17), C = [41.8240, -71.4180], N = 4; // centre between downtown and the Promenade St / Rathbone spots
+const Q = new URLSearchParams(location.search), Z = +(Q.get('z') || 17), C = (Q.get('c') || '41.8240,-71.4180').split(',').map(Number), N = +(Q.get('n') || 4), ONLY = Q.get('y') ? Q.get('y').split(',') : null; // centre between downtown and the Promenade St / Rathbone spots
 const lon2t = (lon, z) => (lon + 180) / 360 * 2 ** z, lat2t = (lat, z) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z; };
 const cx = lon2t(C[1], Z), cy = lat2t(C[0], Z), x0 = Math.floor(cx - N / 2), y0 = Math.floor(cy - N / 2);
 const out = [];
-for (const [label, svc, yr] of YEARS) { if (!svc) continue;
+for (const [label, svc, yr] of YEARS) { if (!svc || (ONLY && !ONLY.includes(label))) continue;
   const div = document.createElement('div'); div.className = 'p'; const cv = document.createElement('canvas'); cv.width = cv.height = 256 * N; div.append(cv);
   const b = document.createElement('b'); b.textContent = label; div.append(b); document.getElementById('g').append(div);
   const g = cv.getContext('2d'); let ok = 0, bad = 0;
