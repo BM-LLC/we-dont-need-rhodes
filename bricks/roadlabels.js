@@ -55,7 +55,9 @@ export function createRoadLabels({ scene, data, terrain, camera, landmarks = [] 
   function gather(g, pos, R) { const out = [], cx = Math.floor(pos.x / CELL), cz = Math.floor(pos.z / CELL), n = Math.ceil(R / CELL);
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (const a of g.get(`${cx + i},${cz + j}`) || []) { const d = Math.hypot(a[1] - pos.x, a[2] - pos.z); if (d < R) out.push([d, a]); }
     return out.sort((p, q) => p[0] - q[0]); }
+  let showHw = true, showLm = true; // Highways: road names + route shields. Landmarks: landmark and water names
   return {
+    setShow(hw, lm) { showHw = !!hw; showLm = !!lm; tAcc = 1; },
     dbg() { return { fade, wfade, n: list.length, vis: pool.filter(m => m.visible).length }; },
     // pos: craft position; agl: metres above the ground
     update(dt, pos, agl, on = true) {
@@ -64,16 +66,16 @@ export function createRoadLabels({ scene, data, terrain, camera, landmarks = [] 
       const hi = Math.min(1, Math.max(0, agl - 300) / 2500); // 0 low .. 1 high: reach grows, look gets quieter
       if ((tAcc += dt) > 0.3) {
         tAcc = 0; list = [];
-        if (fade > 0.01) for (const [d, a] of gather(grid, pos, 1500).slice(0, 16)) if (!a[5]) list.push(['road', d, a, 1500]);
+        if (showHw && fade > 0.01) for (const [d, a] of gather(grid, pos, 1500).slice(0, 16)) if (!a[5]) list.push(['road', d, a, 1500]);
         if (wfade > 0.01) {
           const Rl = 1500 + Math.min(agl, 3000) * 3, gap = 120 + agl * 0.45, keep = [];
-          for (const [d, a] of lmA.map(a => [Math.hypot(a[1] - pos.x, a[2] - pos.z), a]).filter(e => e[0] < Rl).sort((p, q) => p[0] - q[0])) {
+          if (showLm) for (const [d, a] of lmA.map(a => [Math.hypot(a[1] - pos.x, a[2] - pos.z), a]).filter(e => e[0] < Rl).sort((p, q) => p[0] - q[0])) {
             if (keep.length >= 7 || keep.some(k => Math.hypot(k[1] - a[1], k[2] - a[2]) < gap)) continue; keep.push(a); list.push(['lm', d, a, Rl]); }
           const Rs = 1500 + Math.min(agl, 3000) * 2.5, sgap = 500 + agl * 0.8, ss = [];
-          for (const [d, a] of gather(sgrid, pos, Rs)) { if (ss.length >= 9) break;
+          if (showHw) for (const [d, a] of gather(sgrid, pos, Rs)) { if (ss.length >= 9) break;
             if (ss.some(k => (k[0] === a[0] && Math.hypot(k[1] - a[1], k[2] - a[2]) < sgap * 2.5) || Math.hypot(k[1] - a[1], k[2] - a[2]) < sgap * 0.5)) continue; ss.push(a); list.push(['shield', d, a, Rs]); }
           const Rw = Math.min(14000, 2000 + agl * 3);
-          for (const [d, a] of gather(wgrid, pos, Rw)) { if (a[3] === 2 && d > 1800 + agl) continue; if (list.length >= pool.length) break; list.push(['water', d, a, Rw]); }
+          if (showLm) for (const [d, a] of gather(wgrid, pos, Rw)) { if (a[3] === 2 && d > 1800 + agl) continue; if (list.length >= pool.length) break; list.push(['water', d, a, Rw]); }
         }
       }
       pool.forEach((m, k) => {

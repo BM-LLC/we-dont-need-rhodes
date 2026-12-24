@@ -150,3 +150,10 @@ body.boomer #boomer{display:block}body[data-kind=critter] #boomer{display:none}
 @keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
 body.boomerGray canvas#c{filter:grayscale(1) contrast(1.12)}
 body.boomer #mini{opacity:.85}
+
+/* name switches: in-flight popover above the tag button */
+#names{position:fixed;z-index:30;display:flex;gap:6px;padding:6px;border-radius:12px;background:rgba(16,6,40,.85);border:1px solid rgba(255,255,255,.25)}
+#names[hidden]{display:none}
+#names .chip{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(16,6,40,.6);color:#fff;font:700 11px Orbitron,system-ui,sans-serif;letter-spacing:.5px}
+#names .chip.on{color:var(--acc);border-color:var(--acc);box-shadow:0 0 8px var(--acc)}
+#bar #bNames.on{color:var(--acc);border-color:var(--acc)}

@@ -1,6 +1,6 @@
 // Brick: terrain — heightfield from the baked height.png, flattened airfields, one textured mesh.
 import * as THREE from 'three';
-import { loadPixels as loadImageData } from './img.js?v=12242120';
+import { loadPixels as loadImageData } from './img.js?v=12242235';
 
 export async function createTerrain({ geo, meta, heightUrl, waterUrl, tileUrls, split, dec = 2 }) {
   const id = await loadImageData(heightUrl);

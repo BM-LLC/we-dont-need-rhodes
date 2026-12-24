@@ -30,11 +30,12 @@ export function createEraPins({ scene, geo, terrain }) {
     s.scale.set(0.3, 0.094, 1); s.center.set(0.5, -(L.up || 0)); s.position.y = L.h + 4; s.renderOrder = 20; g.add(s);
     g.position.set(c.x, gy, c.z); group.add(g); return { L, g, s, x: c.x, z: c.z };
   });
-  let year = null;
+  let year = null, shown = true;
   return {
+    show(v) { shown = !!v; group.visible = year != null && shown; },
     group, list: LOST,
     open(y) { return y == null ? [] : LOST.filter(L => y >= L.from && y <= L.to); },
-    setYear(y) { year = y; group.visible = y != null; for (const p of pins) p.g.visible = y != null && y >= p.L.from && y <= p.L.to; },
+    setYear(y) { year = y; group.visible = y != null && shown; for (const p of pins) p.g.visible = y != null && y >= p.L.from && y <= p.L.to; },
     setScale(k) { for (const p of pins) p.s.scale.set(0.3 * k, 0.094 * k, 1); }, // smaller labels in the round sight
     update(pos) { if (year == null) return; for (const p of pins) { const d = Math.hypot(p.x - pos.x, p.z - pos.z); p.s.visible = d < 9000; } },
   };
