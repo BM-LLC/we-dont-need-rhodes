@@ -9,7 +9,7 @@ export const LOST = [
   { n: 'The Living Room', at: '273 Promenade St', from: 1982.25, to: 1990.75, ll: [41.82905, -71.42100], h: 110 },
   { n: 'The Living Room', at: '23 Rathbone St', from: 1994.1, to: 2008.78, ll: [41.82965, -71.42850], h: 110 },
 ];
-function labelTex(name, sub) {
+export function labelTex(name, sub) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d');
   g.fillStyle = 'rgba(16,6,40,.78)'; g.strokeStyle = '#ff2bd6'; g.lineWidth = 6;
   g.beginPath(); g.roundRect(6, 6, 500, 148, 26); g.fill(); g.stroke();
