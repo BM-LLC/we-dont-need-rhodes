@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Rhodes old photo check</title>
+<style>body{margin:0;background:#111;color:#fff;font:12px system-ui}#g{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;padding:4px}.p{position:relative}.p b{position:absolute;left:4px;top:2px;background:#000a;padding:1px 4px}canvas{width:100%;display:block}#s{padding:4px}</style></head>
+<body><div id="s">checking…</div><div id="g"></div>
+<script type="module">
+import { YEARS } from './bricks/oldmap.js';
+import { LOST } from './bricks/eras.js';
+const BASE = 'https://maps.edc.uri.edu/arcgis/rest/services/Atlas_imageryBaseMapsEarthCover/';
+const Z = +(new URLSearchParams(location.search).get('z') || 17), C = [41.8240, -71.4180], N = 4; // centre between downtown and the Promenade St / Rathbone spots
+const lon2t = (lon, z) => (lon + 180) / 360 * 2 ** z, lat2t = (lat, z) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z; };
+const cx = lon2t(C[1], Z), cy = lat2t(C[0], Z), x0 = Math.floor(cx - N / 2), y0 = Math.floor(cy - N / 2);
+const out = [];
+for (const [label, svc, yr] of YEARS) { if (!svc) continue;
+  const div = document.createElement('div'); div.className = 'p'; const cv = document.createElement('canvas'); cv.width = cv.height = 256 * N; div.append(cv);
+  const b = document.createElement('b'); b.textContent = label; div.append(b); document.getElementById('g').append(div);
+  const g = cv.getContext('2d'); let ok = 0, bad = 0;
+  await Promise.all(Array.from({ length: N * N }, (_, i) => new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => { g.drawImage(im, (i % N) * 256, Math.floor(i / N) * 256); ok++; res(); }; im.onerror = () => { bad++; res(); };
+    im.src = `${BASE}${svc}/MapServer/tile/${Z}/${y0 + Math.floor(i / N)}/${x0 + i % N}`; })));
+  let cors = 'n/a'; try { cv.toDataURL(); cors = 'ok'; } catch (e) { cors = 'BLOCKED'; }
+  for (const L of LOST) { const px = (lon2t(L.ll[1], Z) - x0) * 256, py = (lat2t(L.ll[0], Z) - y0) * 256, open = yr >= L.from && yr <= L.to;
+    g.strokeStyle = open ? '#ff2bd6' : '#22e3ff'; g.lineWidth = open ? 5 : 2; g.beginPath(); g.arc(px, py, open ? 14 : 8, 0, 7); g.stroke();
+    if (open) { g.fillStyle = '#ff2bd6'; g.font = 'bold 22px system-ui'; g.fillText(L.n, px + 16, py - 8); } }
+  out.push(`${label}: ${ok}/${N * N} tiles, CORS ${cors}`); document.getElementById('s').textContent = out.join(' · ');
+}
+</script></body></html>
