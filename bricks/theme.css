@@ -78,7 +78,7 @@ body[data-kind=car] #bar #bBoost,body[data-kind=car] #bar #bFlaps,body[data-kind
 
 /* after a crash: gull / on foot / car / boat */
 #bar #bPoop,#bar #bAir,#critTag{display:none}
-body[data-kind=critter] #bar #bAir,body[data-kind=critter][data-crit=bird] #bar #bPoop,body[data-kind=critter][data-crit=boat] #bar #bHonk{display:grid}
+body[data-kind=critter]:not(.demoted) #bar #bAir,body[data-kind=critter][data-crit=bird] #bar #bPoop,body[data-kind=critter][data-crit=boat] #bar #bHonk{display:grid}
 body[data-kind=critter] #bar #bGear,body[data-kind=critter] #bar #bFlaps,body[data-kind=critter] #bar #bBrake,body[data-kind=critter] #bar #bView,body[data-kind=critter] #hud,body[data-kind=critter] #thrW,body[data-kind=critter] #att{display:none}
 body[data-kind=critter]:not([data-crit=bird]) #bl,body[data-kind=critter]:not([data-crit=bird]) #zl,body[data-kind=critter]:not([data-crit=bird]) #hl{display:none}
 body[data-kind=critter] #critTag{display:block;position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));padding:6px 12px;border-radius:12px;font:700 13px Orbitron,system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:rgba(20,10,40,.55);border:1px solid var(--acc);box-shadow:0 0 10px var(--acc);pointer-events:none}

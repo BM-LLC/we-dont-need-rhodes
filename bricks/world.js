@@ -113,10 +113,10 @@ export function createWorld({ geo, terrain, scene, data, buildings }) {
       const L = { name: n, x: c.x, z: c.z, y }; landmarks.push(L);
       if (!kind) continue;
       const top = kind === 'dome' ? 40 : kind === 'steeple' ? 10 : kind === 'bug' ? 5 : 0;
-      const o = ACCENT[kind](top); o.position.set(c.x, y, c.z); scene.add(o);
+      const o = ACCENT[kind](top); o.position.set(c.x, y, c.z); scene.add(o); accents.push(o);
     }
   }
-  const landmarks = [], roadGrid = new Map();
+  const landmarks = [], roadGrid = new Map(), accents = []; // accents: today's 3D landmark models (hidden over old photos)
   function roadY(x, z) {
     let best = null, bd = 30 * 30;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of roadGrid.get((Math.floor(x / 50) + i) + ',' + (Math.floor(z / 50) + j)) || []) { const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < bd) { bd = d; best = p; } }
@@ -230,5 +230,5 @@ export function createWorld({ geo, terrain, scene, data, buildings }) {
     const k = r.ends.indexOf(end) === 1 ? -1 : 1, hdg = (r.hdg + (k < 0 ? 180 : 0)) % 360, back = r.hl - 40;
     return { x: r.cx - r.dx * back * k, z: r.cz - r.dz * back * k, y: r.elev, hdg, ground: true };
   }
-  return { populate, nearestAirport, nearestLandmark, runwaySpawn, roadY, airports, landmarks, updateLabels() {}, get roads() { return roadMesh; } };
+  return { populate, nearestAirport, nearestLandmark, runwaySpawn, roadY, airports, landmarks, updateLabels() {}, setAccents(v) { for (const o of accents) o.visible = v; }, get roads() { return roadMesh; } };
 }

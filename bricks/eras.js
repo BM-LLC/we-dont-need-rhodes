@@ -27,6 +27,7 @@ export const LOST = [
   { n: 'Rhode Island Mall', at: 'Warwick', from: 1985.0, to: 2015.0, ll: [41.71970, -71.48120], h: 120 },
   { n: 'Enchanted Forest', at: 'Hope Valley', from: 1972.46, to: 2005.0, ll: [41.49895, -71.72465], h: 120 },
   { n: 'Old Sakonnet Bridge', at: 'Portsmouth–Tiverton', from: 1956.0, to: 2012.0, ll: [41.63850, -71.21362], h: 120 },
+  { n: 'Big Blue Bug', at: 'New England Pest Control, I-95', from: 1980.85, to: 9999, ll: [41.80700, -71.40588], h: 90 }, // put up late 1980 (Wikipedia; 44th birthday news 2024)
 ];
 export function labelTex(name, sub) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d');
@@ -49,7 +50,7 @@ export function createEraPins({ scene, geo, terrain }) {
     s.scale.set(0.3, 0.094, 1); s.center.set(0.5, -(L.up || 0)); s.position.y = L.h + 4; s.renderOrder = 20; g.add(s);
     g.position.set(c.x, gy, c.z); group.add(g); return { L, g, s, x: c.x, z: c.z };
   });
-  let year = null, shown = true, sight = null;
+  let year = null, shown = true, sight = null, last = [];
   return {
     show(v) { shown = !!v; group.visible = year != null && shown; },
     group, list: LOST,
@@ -60,12 +61,14 @@ export function createEraPins({ scene, geo, terrain }) {
     setSight(v) { sight = v; },
     update(pos) { if (year == null) return;
       if (!sight) { for (const p of pins) { const d = Math.hypot(p.x - pos.x, p.z - pos.z); p.s.visible = d < 9000; } return; }
-      const r = sight.hdg * Math.PI / 180, c = Math.cos(r), s2 = Math.sin(r), W = 0.3 * sight.k * sight.h * 1.05, H = 0.094 * sight.k * sight.h * 1.15, kept = [];
+      const r = sight.hdg * Math.PI / 180, c = Math.cos(r), s2 = Math.sin(r), D = sight.d || sight.h, W = 0.3 * sight.k * D * 1.05, H = 0.094 * sight.k * D * 1.15, kept = [];
       const on = pins.filter(p => p.g.visible).map(p => [Math.hypot(p.x - pos.x, p.z - pos.z), p]).sort((a, b) => a[0] - b[0]);
       for (const [d, p] of on) { // nearest to the cross wins; a label that would cover a nearer one hides
-        let ok = d < 0.44 * Math.min(sight.h, sight.w || sight.h); // only inside the round sight
-        if (ok) for (const q of kept) { const dx = p.x - q.x, dz = p.z - q.z, du = dx * c + dz * s2, dv = dx * s2 - dz * c; if (Math.abs(du) < W && Math.abs(dv) < H) { ok = false; break; } }
+        let ok = d < 0.44 * Math.min(sight.h, sight.w || sight.h) - H * (1 + (p.L.up || 0)); // label wholly inside the round sight
+        if (ok) for (const q of kept) { const dx = p.x - q.x, dz = p.z - q.z, du = dx * c + dz * s2, dv = dx * s2 - dz * c + ((p.L.up || 0) - (q.L.up || 0)) * H; if (Math.abs(du) < W && Math.abs(dv) < H) { ok = false; break; } }
         p.s.visible = ok; p.g.children[0].visible = ok; if (ok) kept.push(p); }
+      last = kept.map(p => [p.x, p.z, W, H, H * (0.5 + (p.L.up || 0))]);
     },
+    boxes() { return sight ? last : []; }, // label boxes in the sight, so road names keep clear of them
   };
 }
