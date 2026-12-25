@@ -28,7 +28,7 @@ function canvasFor(kind, s) {
   x.font = f; const sp = water ? 2 : 3, chars = [...s]; let tw = 0; for (const ch of chars) tw += x.measureText(ch).width + sp;
   c.width = Math.ceil(tw) + 24; c.height = fs + 22; x.font = f; x.textBaseline = 'middle'; x.textAlign = 'left';
   let px = 12; for (const ch of chars) { // letter-spaced caps with a soft dark halo, like a map app
-    halo(x, ch, px, c.height / 2, water ? '#bfe6ff' : '#ffffff', 'rgba(10,14,20,0.78)', water ? 6 : 7); px += x.measureText(ch).width + sp; } // old-photo street names in amber, apart from the photos
+    halo(x, ch, px, c.height / 2, water ? '#bfe6ff' : oldSt ? '#ffd23f' : '#ffffff', oldSt ? 'rgba(20,12,0,0.9)' : 'rgba(10,14,20,0.78)', water ? 6 : oldSt ? 8 : 7); px += x.measureText(ch).width + sp; } // old-photo street names in amber, apart from the photos
   return c;
 }
 
