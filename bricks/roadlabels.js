@@ -24,11 +24,11 @@ function canvasFor(kind, s) {
     let px = 12; for (const ch of t) { halo(x, ch, px, c.height / 2, ch === '\u2605' ? '#ffcf5a' : '#fff4dc', 'rgba(10,14,20,0.75)', 6); px += x.measureText(ch).width + 2; }
     return c;
   }
-  const water = kind === 'water', fs = water ? 40 : 34, f = water ? `italic 600 ${fs}px ${FONT}` : `700 ${fs}px ${FONT}`;
+  const water = kind === 'water', oldSt = kind === 'roadold', fs = water ? 40 : 34, f = water ? `italic 600 ${fs}px ${FONT}` : `700 ${fs}px ${FONT}`;
   x.font = f; const sp = water ? 2 : 3, chars = [...s]; let tw = 0; for (const ch of chars) tw += x.measureText(ch).width + sp;
   c.width = Math.ceil(tw) + 24; c.height = fs + 22; x.font = f; x.textBaseline = 'middle'; x.textAlign = 'left';
   let px = 12; for (const ch of chars) { // letter-spaced caps with a soft dark halo, like a map app
-    halo(x, ch, px, c.height / 2, water ? '#bfe6ff' : '#ffffff', 'rgba(10,14,20,0.78)', water ? 6 : 7); px += x.measureText(ch).width + sp; }
+    halo(x, ch, px, c.height / 2, water ? '#bfe6ff' : '#ffffff', 'rgba(10,14,20,0.78)', water ? 6 : 7); px += x.measureText(ch).width + sp; } // old-photo street names in amber, apart from the photos
   return c;
 }
 
@@ -57,7 +57,7 @@ export function createRoadLabels({ scene, data, terrain, camera, landmarks = [] 
   const pool = [];
   for (let i = 0; i < 40; i++) {
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, sizeAttenuation: false, opacity: 0 }));
-    m.renderOrder = 30; m.visible = false; scene.add(m); pool.push(m);
+    m.material.userData.glow = true; m.renderOrder = 30; m.visible = false; scene.add(m); pool.push(m); // glow: names stay readable in night mode
   }
   let fade = 0, wfade = 0, tAcc = 1, list = [];
   const v0 = new THREE.Vector3(), v1 = new THREE.Vector3();
@@ -67,7 +67,7 @@ export function createRoadLabels({ scene, data, terrain, camera, landmarks = [] 
   let showHw = true, showLm = true; // Highways: road names + route shields. Landmarks: landmark and water names
   return {
     setShow(hw, lm) { showHw = !!hw; showLm = !!lm; tAcc = 1; },
-    dbg() { return { fade, wfade, n: list.length, vis: pool.filter(m => m.visible).length }; },
+    dbg() { return { fade, wfade, n: list.length, vis: pool.filter(m => m.visible).length, at: list.map(e => [e[0], T[e[2][0]] || '', Math.round(e[2][1]), Math.round(e[2][2])]) }; },
     // pos: craft position; agl: metres above the ground
     // era: null today, or { yr, sight: null | { h, w, hdg } } in old photo years (sight = the high round sight, metres on screen)
     update(dt, pos, agl, on = true, era = null) {
@@ -77,7 +77,7 @@ export function createRoadLabels({ scene, data, terrain, camera, landmarks = [] 
       const hi = Math.min(1, Math.max(0, agl - 300) / 2500); // 0 low .. 1 high: reach grows, look gets quieter
       if ((tAcc += dt) > 0.3) {
         tAcc = 0; list = [];
-        if (showHw && fade > 0.01) for (const [d, a] of gather(grid, pos, 1500).slice(0, 16)) if (!a[5] && (!era || oldStreet(a, era.yr))) list.push(['road', d, a, 1500]);
+        if (showHw && fade > 0.01) for (const [d, a] of gather(grid, pos, 1500).slice(0, 16)) if (!a[5] && (!era || oldStreet(a, era.yr))) list.push([era ? 'roadold' : 'road', d, a, 1500]);
         if (wfade > 0.01) {
           const Rl = 1500 + Math.min(agl, 3000) * 3, gap = 120 + agl * 0.45, keep = [];
           if (showLm && !era) for (const [d, a] of lmA.map(a => [Math.hypot(a[1] - pos.x, a[2] - pos.z), a]).filter(e => e[0] < Rl).sort((p, q) => p[0] - q[0])) {
@@ -95,19 +95,19 @@ export function createRoadLabels({ scene, data, terrain, camera, landmarks = [] 
   function draw(hi, boom = false) {
       pool.forEach((m, k) => {
         const e = list[k]; if (!e) { m.visible = false; return; }
-        const [kind, d, a, R] = e, t = texFor(kind, a[0]), f = kind === 'road' ? fade : wfade * (1 - 0.3 * hi);
+        const [kind, d, a, R] = e, rd = kind === 'road' || kind === 'roadold', t = texFor(kind, a[0]), f = rd ? fade : wfade * (1 - 0.3 * hi);
         if (f < 0.01) { m.visible = false; return; }
         if (m.material.map !== t) { m.material.map = t; m.material.needsUpdate = true; }
         const gy = terrain ? Math.max(0, terrain.height(a[1], a[2])) : 0; m.position.set(a[1], gy + (kind === 'water' ? 3 : kind === 'lm' ? 40 : 6), a[2]);
-        const h = (kind === 'road' ? (boom ? 0.03 : 0.04) : kind === 'shield' && boom ? 0.036 : kind === 'water' && boom ? 0.03 : kind === 'lm' ? 0.036 : kind === 'shield' ? 0.05 - 0.012 * hi : 0.05 - 0.01 * hi); m.scale.set(h * t.userData.aspect, h, 1);
+        const h = (rd ? (boom ? 0.03 : 0.04) : kind === 'shield' && boom ? 0.036 : kind === 'water' && boom ? 0.03 : kind === 'lm' ? 0.036 : kind === 'shield' ? 0.05 - 0.012 * hi : 0.05 - 0.01 * hi); m.scale.set(h * t.userData.aspect, h, 1);
         let rot = 0;
-        if (kind === 'road' && camera && !boom) { // lay the name along the road as seen on screen, never upside down
+        if (rd && camera && !boom) { // lay the name along the road as seen on screen, never upside down
           const r = a[4] * Math.PI / 180, dx = Math.sin(r) * 30, dz = -Math.cos(r) * 30;
           v0.set(a[1] - dx, gy, a[2] - dz).project(camera); v1.set(a[1] + dx, gy, a[2] + dz).project(camera);
           rot = Math.atan2(v1.y - v0.y, (v1.x - v0.x) * camera.aspect); if (rot > Math.PI / 2) rot -= Math.PI; if (rot < -Math.PI / 2) rot += Math.PI;
         }
         m.material.rotation = rot;
-        const edge = Math.max(0, Math.min(1, (R - d) / (kind === 'road' ? 400 : 600)));
+        const edge = Math.max(0, Math.min(1, (R - d) / (rd ? 400 : 600)));
         m.material.opacity = f * edge; m.visible = true;
       });
   }
@@ -127,7 +127,7 @@ export function createRoadLabels({ scene, data, terrain, camera, landmarks = [] 
           const h = 0.036 * D, w = h * ar('shield', a); if (d + w / 2 > R || !fits(a, w, h)) continue; seen.set(nm, [a[1], a[2]]); list.push(['shield', d, a, R]); n++; }
         if (era.yr >= 1962) { const named = new Set(); let m = 0; // then big street names, one of each
           for (const [d, a] of gather(grid, pos, R)) { if (m >= 4) break; if (a[5] || !oldStreet(a, era.yr) || named.has(a[0])) continue;
-            const h = 0.03 * D, w = h * ar('road', a); if (d + w / 2 > R || !fits(a, w * 1.05, h * 1.6)) continue; named.add(a[0]); list.push(['road', d, a, R]); m++; } }
+            const h = 0.03 * D, w = h * ar('roadold', a); if (d + w / 2 > R || !fits(a, w * 1.05, h * 1.6)) continue; named.add(a[0]); list.push(['roadold', d, a, R]); m++; } }
       }
       if (showLm) for (const [d, a] of gather(wgrid, pos, R)) { if (list.length >= pool.length) break; const h = 0.03 * D, w = h * ar('water', a); if (d + w / 2 <= R && fits(a, w, h)) list.push(['water', d, a, R]); }
     }

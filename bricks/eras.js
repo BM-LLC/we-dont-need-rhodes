@@ -44,10 +44,10 @@ export function createEraPins({ scene, geo, terrain }) {
   const pins = LOST.map(L => {
     const c = geo.toWorld(L.ll[0], L.ll[1]), gy = Math.max(terrain.height(c.x, c.z), 0), g = new THREE.Group();
     const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0xff2bd6, transparent: true, opacity: 0.75, depthWrite: false }));
-    beam.scale.y = L.h; beam.position.y = L.h / 2; g.add(beam);
+    beam.material.userData.glow = true; beam.scale.y = L.h; beam.position.y = L.h / 2; g.add(beam); // glow: stays bright in night mode
     const yrs = L.yl ? L.yl : L.to > 3000 ? `since ${Math.floor(L.from)}` : `${Math.floor(L.from)}–${String(Math.floor(L.to)).slice(2)}`;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(L.n, L.at + ' · ' + yrs), depthTest: false, sizeAttenuation: false }));
-    s.scale.set(0.3, 0.094, 1); s.center.set(0.5, -(L.up || 0)); s.position.y = L.h + 4; s.renderOrder = 20; g.add(s);
+    s.material.userData.glow = true; s.scale.set(0.3, 0.094, 1); s.center.set(0.5, -(L.up || 0)); s.position.y = L.h + 4; s.renderOrder = 20; g.add(s);
     g.position.set(c.x, gy, c.z); group.add(g); return { L, g, s, x: c.x, z: c.z };
   });
   let year = null, shown = true, sight = null, last = [];
@@ -67,7 +67,7 @@ export function createEraPins({ scene, geo, terrain }) {
         let ok = d < 0.44 * Math.min(sight.h, sight.w || sight.h) - H * (1 + (p.L.up || 0)); // label wholly inside the round sight
         if (ok) for (const q of kept) { const dx = p.x - q.x, dz = p.z - q.z, du = dx * c + dz * s2, dv = dx * s2 - dz * c + ((p.L.up || 0) - (q.L.up || 0)) * H; if (Math.abs(du) < W && Math.abs(dv) < H) { ok = false; break; } }
         p.s.visible = ok; p.g.children[0].visible = ok; if (ok) kept.push(p); }
-      last = kept.map(p => [p.x, p.z, W, H, H * (0.5 + (p.L.up || 0))]);
+      last = kept.map(p => [p.x, p.z, W, H * (2 + 2 * (p.L.up || 0)), 0]); // generous: covers the label above the pin and the pin itself
     },
     boxes() { return sight ? last : []; }, // label boxes in the sight, so road names keep clear of them
   };

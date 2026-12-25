@@ -23,7 +23,7 @@ const lat2t = (lat, z) => { const r = lat * Math.PI / 180; return (1 - Math.log(
 export function createOldMap({ scene, geo, terrain, sea }) {
   const group = new THREE.Group(); group.visible = false; scene.add(group);
   const loader = new THREE.TextureLoader(); loader.setCrossOrigin('anonymous');
-  const live = new Map(); let flat = false, svc = null, gray = 0, tAcc = 9, fails = 0, oks = 0, onFail = null;
+  const live = new Map(); let flat = false, boomGray = false, svc = null, gray = 0, tAcc = 9, fails = 0, oks = 0, onFail = null;
   const grayU = { value: 0 }, snowU = { value: 0 }, patched = new WeakSet();
   const seaCol = sea && sea.material.color.clone();
   // levels: [zoom, tiles each side of you, lift above ground (m), mesh segments, only below this height (m)]
@@ -44,6 +44,7 @@ export function createOldMap({ scene, geo, terrain, sea }) {
     }
     g.computeBoundingSphere();
     const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: true, depthTest: !flat, fog: true });
+    mat.onBeforeCompile = sh => { sh.uniforms.uGray = grayU; sh.fragmentShader = 'uniform float uGray;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.299,.587,.114))), uGray);'); };
     const m = new THREE.Mesh(g, mat); m.visible = false; m.renderOrder = z;
     const key = svc;
     let tries = 0; const url = BASE + svc + '/MapServer/tile/' + z + '/' + y + '/' + x;
@@ -62,9 +63,10 @@ export function createOldMap({ scene, geo, terrain, sea }) {
     set(service, bw, failCb) { // service null = today
       for (const k of [...live.keys()]) drop(k);
       svc = service; group.visible = !!svc; fails = 0; oks = 0; onFail = failCb || null; tAcc = 9;
-      patchTerrain(); gray = svc && bw ? 1 : 0; grayU.value = gray;
+      patchTerrain(); gray = svc && bw ? 1 : 0; grayU.value = gray || (boomGray && svc) ? 1 : 0;
       if (sea && seaCol) sea.material.color.copy(gray ? new THREE.Color(0x7c8487) : seaCol);
     },
+    setBoomGray(v) { boomGray = !!v; grayU.value = gray || (boomGray && svc) ? 1 : 0; }, // color photo years look black and white in Boomer Vision
     setFlat(v) { flat = !!v; for (const m of live.values()) m.material.depthTest = !flat; }, // high sight: photos lie over the ground, finer zoom on top
     setSnow(v) { patchTerrain(); snowU.value = v ? 1 : 0; }, // Blizzard of '78: snow on the ground (not on water)
     update(dt, pos, agl) {
