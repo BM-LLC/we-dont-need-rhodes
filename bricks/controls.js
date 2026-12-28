@@ -2,7 +2,7 @@
 // Left stick: up/down = climb (heli/drone) or power up/down (planes), left/right = yaw/rudder.
 // Right stick: up/down = forward/back (heli/drone) or nose down/up (planes), left/right = roll/bank.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const SENS = { soft: { rate: 0.65, expo: 0.6 }, normal: { rate: 0.85, expo: 0.45 }, sharp: { rate: 1.0, expo: 0.2 } };
+export const SENS = { soft: { rate: 0.75, expo: 0.5 }, normal: { rate: 0.95, expo: 0.3 }, sharp: { rate: 1.0, expo: 0.15 } };
 
 export function createControls({ left, right, knobL, knobR, baseL, baseR, onButton }) {
   const st = { lx: 0, ly: 0, rx: 0, ry: 0, throttle: 0, brake: false, boost: false, flaps: false, gear: true, invert: false, mode: 'wing', assist: true, sens: 'normal' };

@@ -16,7 +16,7 @@ export const VEHICLES = {
   stunt: { name: 'Stunt', kind: 'wing', sound: 'prop', mass: 750, S: 9.2, cl0: 0.02, cla: 5.2, aStall: 0.3, flapCl: 0.3,
     cd0: 0.028, flapCd: 0.03, k: 0.08, tmax: 6500, vmaxT: 115, vref: 30, pitchRate: 1.9, rollRate: 4.5, yawRate: 1.0,
     gear: 1.15, maxSink: 4.5, cam: [12, 3.5] },
-  heli: { name: 'Heli', kind: 'hover', sound: 'heli', vmax: 70, tilt: 0.38, tiltRate: 2.6, climb: 9, yawRate: 1.1, accel: 1.1, coord: true,
+  heli: { name: 'Heli', kind: 'hover', sound: 'heli', vmax: 70, tilt: 0.38, tiltRate: 4.2, climb: 9, yawRate: 1.3, accel: 4, settle: 0.6, coord: true,
     gear: 1.1, maxSink: 3.5, cam: [20, 5] },
   drone: { name: 'Drone', kind: 'hover', sound: 'drone', vmax: 20, tilt: 0.6, tiltRate: 8, climb: 6, yawRate: 2.2, accel: 3, brakes: true,
     gear: 0.12, maxSink: 5, cam: [3.2, 1.1] },

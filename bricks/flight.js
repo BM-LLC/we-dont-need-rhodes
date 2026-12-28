@@ -1,9 +1,9 @@
 // Brick: flight — fixed-wing physics (lift, drag, thrust, stall, ground roll) and hover physics (heli, drone).
 import * as THREE from 'three';
-const G = 9.81, RHO = 1.225, D2R = Math.PI / 180;
+const G = 9.81, RHO = 1.225, D2R = Math.PI / 180, TURN_HELP = 1.2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fwd = new THREE.Vector3(), up = new THREE.Vector3(), right = new THREE.Vector3(), F = new THREE.Vector3(),
-  tmp = new THREE.Vector3(), om = new THREE.Vector3(), dq = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YXZ');
+  tmp = new THREE.Vector3(), WUP = new THREE.Vector3(0, 1, 0), om = new THREE.Vector3(), dq = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YXZ');
 
 export class WingFlight {
   constructor(p) { this.p = p; this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.quat = new THREE.Quaternion(); this.rate = new THREE.Vector3(); }
@@ -38,7 +38,7 @@ export class WingFlight {
     if (V > 0.5) {
       tmp.copy(v).divideScalar(V);
       const lift = tmp.clone().crossVectors(right, tmp).normalize().multiplyScalar(qd * p.S * cl);
-      F.add(lift).addScaledVector(tmp, -qd * p.S * cd).addScaledVector(right, -qd * p.S * 0.6 * beta);
+      F.add(lift).addScaledVector(tmp, -qd * p.S * cd).addScaledVector(right, -qd * p.S * 1.6 * beta);
       this.liftUp = lift.y;
     } else this.liftUp = 0;
     const bst = c.boost ? 2.2 : 1; this.boost = !!c.boost;
@@ -51,10 +51,17 @@ export class WingFlight {
     let tr = c.roll * p.rollRate * Math.min(1, eff);
     if (c.assist && Math.abs(c.roll) < 0.05) tr = -1.2 * this.bank * eff;
     const ty = -(2.0 * beta + c.yaw * p.yawRate * 2.4) * Math.max(eff, 0.35); // stronger rudder, still bites when slow
-    const k = Math.min(1, dt * 9);
+    const k = Math.min(1, dt * 14);
     this.rate.x += (tp - this.rate.x) * k; this.rate.y += (ty - this.rate.y) * k; this.rate.z += (tr - this.rate.z) * k;
     om.set(this.rate.x, this.rate.y, -this.rate.z); const w = om.length();
     if (w > 1e-6) { dq.setFromAxisAngle(om.divideScalar(w), w * dt); this.quat.multiply(dq).normalize(); }
+    if (c.assist && V > p.vref * 0.6 && !this.stall) {
+      const bk = clamp(this.bank, -1.05, 1.05), tb = Math.tan(bk), turn = TURN_HELP * G * tb / Math.max(V, p.vref) * dt;
+      if (Math.abs(turn) > 1e-7) { dq.setFromAxisAngle(WUP, -turn); this.quat.premultiply(dq).normalize(); v.applyQuaternion(dq); }
+      F.y += p.mass * G * (1 / Math.cos(bk) - 1) * 0.9 * Math.min(1, eff);
+      const yv = this.rate.y * 0.35 * dt; /* rudder: carry most of the nose swing into the flight path, so it turns instead of skidding */
+      if (Math.abs(yv) > 1e-7) { dq.setFromAxisAngle(up, yv); v.applyQuaternion(dq); }
+    }
     v.addScaledVector(F, dt / p.mass); this.pos.addScaledVector(v, dt);
     const g2 = terrain.height(this.pos.x, this.pos.z);
     if (this.pos.y - p.gear <= g2) {
@@ -123,7 +130,7 @@ export class HoverFlight {
     const as2 = p.coord ? G * Math.tan(c.side * p.tilt) : as;
     const acc = p.accel * (c.boost ? 1.8 : 1), ax = ((af * hx - as2 * hz) - drag * v.x) * acc, az = ((af * hz + as2 * hx) - drag * v.z) * acc;
     v.x += ax * dt; v.z += az * dt;
-    if (p.brakes && Math.abs(c.fwd) < 0.05 && Math.abs(c.side) < 0.05) { const f = Math.exp(-dt * 3); v.x *= f; v.z *= f; }
+    if ((p.brakes || p.settle) && Math.abs(c.fwd) < 0.05 && Math.abs(c.side) < 0.05) { const f = Math.exp(-dt * (p.brakes ? 3 : p.settle)); v.x *= f; v.z *= f; }
     const agl0 = this.pos.y - p.gear - terrain.height(this.pos.x, this.pos.z);
     const vyT = Math.max(c.climb * p.climb, c.climb < 0 ? -(0.6 + agl0 * 0.5) : -99);   // eases you down near the ground
     v.y += (vyT - v.y) * Math.min(1, dt * 4);
