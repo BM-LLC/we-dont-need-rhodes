@@ -6,8 +6,11 @@ export const SENS = { soft: { rate: 0.65, expo: 0.6 }, normal: { rate: 0.85, exp
 
 export function createControls({ left, right, knobL, knobR, baseL, baseR, onButton }) {
   const st = { lx: 0, ly: 0, rx: 0, ry: 0, throttle: 0, brake: false, boost: false, flaps: false, gear: true, invert: false, mode: 'wing', assist: true, sens: 'normal' };
+  // A stick must spring back whenever no finger is on it. Pointer events alone can miss the lift on iPhone
+  // (app switch, notification, a system swipe, the stick hiding mid-touch), so touch events and page events back them up.
+  const sticks = {};
   function stick(zone, base, knob, side) {
-    let id = null;
+    const sk = sticks[side] = { id: null, tid: null, zone };
     const setFrom = e => {
       const r = base.getBoundingClientRect(), R = r.width / 2, cx = r.left + R, cy = r.top + R;
       let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
@@ -15,13 +18,24 @@ export function createControls({ left, right, knobL, knobR, baseL, baseR, onButt
       const x = dx / R, y = -dy / R;
       if (side === 'L') { st.lx = x; st.ly = y; } else { st.rx = x; st.ry = y; }
     };
-    zone.addEventListener('pointerdown', e => { if (id !== null) return; id = e.pointerId; zone.setPointerCapture(id); base.classList.add('on'); setFrom(e); e.preventDefault(); });
-    zone.addEventListener('pointermove', e => { if (e.pointerId === id) setFrom(e); });
-    const end = e => { if (e.pointerId !== id) return; id = null; base.classList.remove('on'); knob.style.transform = 'translate(-50%,-50%)';
+    sk.release = () => { sk.id = null; sk.tid = null; base.classList.remove('on'); knob.style.transform = 'translate(-50%,-50%)';
       if (side === 'L') { st.lx = 0; st.ly = 0; } else { st.rx = 0; st.ry = 0; } };
-    zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
+    zone.addEventListener('pointerdown', e => { if (sk.id !== null) return; sk.id = e.pointerId; try { zone.setPointerCapture(sk.id); } catch (er) {} base.classList.add('on'); setFrom(e); e.preventDefault(); });
+    zone.addEventListener('pointermove', e => { if (e.pointerId === sk.id) setFrom(e); });
+    const end = e => { if (e.pointerId === sk.id) sk.release(); };
+    zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end); zone.addEventListener('lostpointercapture', end);
   }
   stick(left, baseL, knobL, 'L'); stick(right, baseR, knobR, 'R');
+  const releaseAll = () => { for (const k in sticks) if (sticks[k].id !== null || sticks[k].tid !== null) sticks[k].release();
+    st.boost = false; st.brake = false; document.querySelectorAll('#bBoost.on,#bBrake.on').forEach(el => el.classList.remove('on')); };
+  // touch events: remember which finger holds which stick; when that finger is gone from the screen, let go
+  addEventListener('touchstart', e => { for (const t of e.changedTouches) for (const k in sticks) { const sk = sticks[k]; if (sk.tid === null && sk.zone.contains(t.target)) sk.tid = t.identifier; } }, { capture: true, passive: true });
+  const touchGone = e => { const live = new Set([...e.touches].map(t => t.identifier));
+    for (const k in sticks) { const sk = sticks[k]; if ((sk.tid !== null && !live.has(sk.tid)) || (e.touches.length === 0 && sk.id !== null)) sk.release(); } };
+  addEventListener('touchend', touchGone, { capture: true, passive: true }); addEventListener('touchcancel', touchGone, { capture: true, passive: true });
+  // leaving the page, turning the phone or losing focus also lets go
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') releaseAll(); });
+  addEventListener('pagehide', releaseAll); addEventListener('blur', releaseAll); addEventListener('orientationchange', releaseAll);
 
   const keys = new Set();
   addEventListener('keydown', e => {
@@ -52,5 +66,5 @@ export function createControls({ left, right, knobL, knobR, baseL, baseR, onButt
     if (st.mode === 'car') return { gas: clamp(st.ry - kp, -1, 1), steer: clamp(st.rx + kr, -1, 1) };
     return { fwd: clamp(ry - kp, -1, 1), side: clamp(rx + kr, -1, 1), yaw: clamp(lx + ky, -1, 1), climb: clamp(curve(ly) + kt, -1, 1), boost: st.boost || keys.has('KeyX') };
   }
-  return { st, read };
+  return { st, read, reset: releaseAll };
 }
