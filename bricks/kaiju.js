@@ -6,68 +6,115 @@ import * as THREE from 'three';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const BRICK = [0xa8543e, 0x8c4a38, 0xbe966e, 0xaaa69c, 0xd6c8ac, 0x7a4032], TOWER = [0xd6dce4, 0xb0bac6, 0xc8baa0, 0xe6e6e2], HOUSE = [0xe8e4dc, 0xd9d2c0, 0xc9d3d8, 0xe6d6c0, 0xb9c4b0, 0xf0efe8];
 
-function shellTex(rimTop) { // grey-tan growth rings, darker toward the hinge, a purple edge at the rim
-  const c = document.createElement('canvas'); c.width = 64; c.height = 512; const x = c.getContext('2d');
-  for (let y = 0; y < 512; y++) {
-    const v = rimTop ? y / 511 : 1 - y / 511; // 0 at the rim .. 1 at the top of the shell
-    const ring = 0.5 + 0.5 * Math.sin(v * 95 + Math.sin(v * 13) * 2), base = 150 + v * -40 + ring * 34;
-    x.fillStyle = `rgb(${base + 12},${base + 6},${base - 6})`; x.fillRect(0, y, 64, 1);
-    if (v < 0.05) { x.fillStyle = `rgba(92,40,120,${1 - v / 0.05})`; x.fillRect(0, y, 64, 1); }
+// The quahog's shell is shaped like the real thing: an egg-shaped outline that narrows toward the hinge, a raised beak
+// (umbo) near the hinge, chalky grey growth rings spreading from the beak, and a deep purple edge inside (wampum).
+const UMBO = 0.5; // beak sits this far toward the hinge, in shell units
+function shellGeo(SX, SY, SZ, up) {
+  const g = new THREE.SphereGeometry(1, 72, 26, 0, Math.PI * 2, up ? 0 : Math.PI / 2, Math.PI / 2), p = g.attributes.position, n = p.count, col = new Float32Array(n * 3), v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(p, i); const s = up ? 1 : -1, ay = Math.abs(v.y);
+    v.x *= 1 - 0.16 * Math.max(0, v.z); // narrower toward the hinge
+    const d = Math.hypot(v.x, v.z - UMBO), ring = Math.sin(d * 62 + Math.sin(d * 9) * 1.5);
+    const r = 1 + 0.014 * ring * (1 - ay * 0.6) + (up ? 0.22 : 0.1) * Math.exp(-(v.x * v.x + (v.z - UMBO) ** 2) / 0.07) * ay;
+    v.multiplyScalar(r); v.y = s * Math.abs(v.y);
+    p.setXYZ(i, v.x * SX, v.y * SY, v.z * SZ);
+    const band = 0.5 + 0.5 * ring, near = Math.exp(-d * d / 0.09), edge = Math.max(0, 1 - ay / 0.12);
+    let R = 0.74 - band * 0.12, G = 0.72 - band * 0.12, B = 0.68 - band * 0.1; // chalky grey-white with darker rings
+    R = R * (1 - near) + 0.6 * near; G = G * (1 - near) + 0.47 * near; B = B * (1 - near) + 0.36 * near; // rusty beak
+    R -= edge * 0.18; G -= edge * 0.2; B -= edge * 0.12; // dark lip where the halves meet
+    col.set([R, G, B], i * 3);
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 }
-function ridged(geo, k = 0.02) { // concentric ridges like a real shell
-  const p = geo.attributes.position, v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const lat = Math.asin(clamp(v.y, -1, 1)); v.multiplyScalar(1 + k * Math.sin(lat * 46)); p.setXYZ(i, v.x, v.y, v.z); }
-  geo.computeVertexNormals(); return geo;
+function innerGeo(SX, SY, SZ, up) { // white inside with the purple edge
+  const g = new THREE.SphereGeometry(1, 48, 14, 0, Math.PI * 2, up ? 0 : Math.PI / 2, Math.PI / 2), p = g.attributes.position, col = new Float32Array(p.count * 3), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const e = Math.max(0, 1 - Math.abs(v.y) / 0.28);
+    v.x *= 1 - 0.16 * Math.max(0, v.z); p.setXYZ(i, v.x * SX, v.y * SY, v.z * SZ);
+    col.set([0.95 - e * 0.55, 0.92 - e * 0.72, 0.96 - e * 0.42], i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 }
+function shellTop(x, z, SX, SY, SZ) { const u = x / (SX * (1 - 0.16 * Math.max(0, z / SZ))), w = z / SZ, q = Math.max(0, 1 - u * u - w * w); return Math.sqrt(q) * SY; }
 
 function quahog() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const SX = 21, SY = 9, SZ = 18, LEG = 24;
+  const SX = 22, SY = 9.5, SZ = 19, LEG = 24;
   body.position.y = LEG + 6;
-  const outTop = new THREE.MeshStandardMaterial({ map: shellTex(false), roughness: 0.7, metalness: 0.05 });
-  const outBot = new THREE.MeshStandardMaterial({ map: shellTex(true), roughness: 0.7, metalness: 0.05 });
-  const inner = new THREE.MeshStandardMaterial({ color: 0xf2e8f4, roughness: 0.35, side: THREE.BackSide });
-  const flesh = new THREE.MeshStandardMaterial({ color: 0xe48b72, roughness: 0.55 });
-  const mantle = new THREE.MeshStandardMaterial({ color: 0xb84a5c, roughness: 0.6, side: THREE.DoubleSide });
-  const toothM = new THREE.MeshStandardMaterial({ color: 0xfbfaf2, roughness: 0.4 });
-  // bottom shell
-  const bot = new THREE.Mesh(ridged(new THREE.SphereGeometry(1, 48, 20, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2)), outBot); bot.scale.set(SX, SY, SZ); body.add(bot);
-  const botIn = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), inner); botIn.scale.set(SX * 0.96, SY * 0.9, SZ * 0.96); body.add(botIn);
-  const mouth = new THREE.Mesh(new THREE.CircleGeometry(1, 40), mantle); mouth.rotation.x = -Math.PI / 2; mouth.scale.set(SX * 0.9, SZ * 0.9, 1); mouth.position.y = 0.5; body.add(mouth);
-  const tongue = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), flesh); tongue.scale.set(SX * 0.55, 3, SZ * 0.6); tongue.position.set(0, 1, -2); body.add(tongue);
+  const shellM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.02 });
+  const inner = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, side: THREE.BackSide });
+  const flesh = new THREE.MeshStandardMaterial({ color: 0xe8957a, roughness: 0.45 });
+  const frillM = new THREE.MeshStandardMaterial({ color: 0xc9586a, roughness: 0.5, side: THREE.DoubleSide });
+  const toothM = new THREE.MeshStandardMaterial({ color: 0xf4efdc, roughness: 0.35 });
+  // bottom shell and its mouth
+  body.add(new THREE.Mesh(shellGeo(SX, SY, SZ, false), shellM));
+  const botIn = new THREE.Mesh(innerGeo(SX * 0.95, SY * 0.88, SZ * 0.95, false), inner); body.add(botIn);
+  const mouth = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshStandardMaterial({ color: 0x5a1630, roughness: 0.8 })); mouth.rotation.x = -Math.PI / 2; mouth.scale.set(SX * 0.86, SZ * 0.86, 1); mouth.position.y = 0.4; body.add(mouth);
+  const tongue = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), flesh); tongue.scale.set(SX * 0.5, 3.4, SZ * 0.62); tongue.position.set(0, 1.2, -3); body.add(tongue);
+  // ruffled pink mantle along the lip: it shows between the halves, so it reads as alive
+  const frill = new THREE.TorusGeometry(1, 0.05, 6, 120); { const p = frill.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const a = Math.atan2(v.y, v.x); v.z += 0.06 * Math.sin(a * 22); p.setXYZ(i, v.x, v.y, v.z); } frill.computeVertexNormals(); }
+  const fr = new THREE.Mesh(frill, frillM); fr.rotation.x = -Math.PI / 2; fr.scale.set(SX * 0.93, SZ * 0.93, 9); fr.position.y = 0.7; body.add(fr);
   // top shell hinges at the back
   const lid = new THREE.Group(); lid.position.set(0, 0.6, SZ); body.add(lid);
-  const top = new THREE.Mesh(ridged(new THREE.SphereGeometry(1, 48, 20, 0, Math.PI * 2, 0, Math.PI / 2)), outTop); top.scale.set(SX, SY, SZ); top.position.z = -SZ; lid.add(top);
-  const topIn = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 14, 0, Math.PI * 2, 0, Math.PI / 2), inner); topIn.scale.set(SX * 0.96, SY * 0.9, SZ * 0.96); topIn.position.z = -SZ; lid.add(topIn);
-  // jagged teeth on the front half of each rim (it's a monster, after all)
-  const tooth = new THREE.ConeGeometry(1.3, 4.2, 6);
-  for (let i = 0; i < 13; i++) {
-    const a = Math.PI + (i / 12) * Math.PI, x = Math.cos(a) * SX * 0.9, z = Math.sin(a) * SZ * 0.9;
-    const t1 = new THREE.Mesh(tooth, toothM); t1.position.set(x, 1.6, z); body.add(t1);
-    const t2 = new THREE.Mesh(tooth, toothM); t2.position.set(x, -1.6, z - SZ); t2.rotation.x = Math.PI; lid.add(t2);
+  const top = new THREE.Mesh(shellGeo(SX, SY, SZ, true), shellM); top.position.z = -SZ; lid.add(top);
+  const topIn = new THREE.Mesh(innerGeo(SX * 0.95, SY * 0.88, SZ * 0.95, true), inner); topIn.position.z = -SZ; lid.add(topIn);
+  // uneven teeth on the front half of each rim
+  for (let i = 0; i < 15; i++) {
+    const a = Math.PI + (i / 14) * Math.PI, x = Math.cos(a) * SX * 0.86, z = Math.sin(a) * SZ * 0.86, h = 3.4 + ((i * 7) % 5) * 0.55;
+    const tg = new THREE.ConeGeometry(1.25, h, 6);
+    const t1 = new THREE.Mesh(tg, toothM); t1.position.set(x, 0.6 + h / 2, z); t1.rotation.z = Math.cos(a) * 0.15; body.add(t1);
+    const t2 = new THREE.Mesh(tg, toothM); t2.position.set(x, -h / 2, z - SZ); t2.rotation.x = Math.PI; lid.add(t2);
   }
-  // googly eyes on stalks, riding on the lid
-  const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 }), black = new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 0.1 });
-  const eyes = [];
+  // barnacles and weed on the lid (it's been at the bottom of the Bay a long time)
+  const barn = new THREE.CylinderGeometry(0.5, 1.3, 1.4, 7, 1, true), barnM = new THREE.MeshStandardMaterial({ color: 0xd8d2c2, roughness: 0.9, side: THREE.DoubleSide });
+  const bi = new THREE.InstancedMesh(barn, barnM, 34), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), upv = new THREE.Vector3(0, 1, 0), nv = new THREE.Vector3();
+  const rnd = k => { const x = Math.sin(k * 91.7) * 43758.5453; return x - Math.floor(x); };
+  for (let i = 0; i < 34; i++) { const a = rnd(i) * 6.283, r = 0.35 + rnd(i + 0.3) * 0.55, x = Math.cos(a) * r * SX * 0.84, z = Math.sin(a) * r * SZ * 0.84;
+    const y = shellTop(x, z, SX, SY, SZ) - 0.2; nv.set(x / (SX * SX), y / (SY * SY), z / (SZ * SZ)).normalize(); q.setFromUnitVectors(upv, nv);
+    const s = 0.7 + rnd(i + 0.7) * 1.1; ps.set(x, y, z - SZ); sc.set(s, s, s); m4.compose(ps, q, sc); bi.setMatrixAt(i, m4); }
+  lid.add(bi);
+  const weedM = new THREE.MeshStandardMaterial({ color: 0x4f7a2e, roughness: 0.8, side: THREE.DoubleSide }), weeds = [];
+  for (let i = 0; i < 9; i++) { const a = 0.4 + (i / 8) * (Math.PI * 2 - 0.8) + rnd(i + 5) * 0.2, L = 9 + rnd(i + 9) * 9;
+    const wg = new THREE.PlaneGeometry(1.8, L, 1, 6); wg.translate(0, -L / 2, 0);
+    { const p = wg.attributes.position; for (let k = 0; k < p.count; k++) { const yy = p.getY(k); p.setX(k, p.getX(k) * (1 + yy / L * 0.6) + Math.sin(yy * 0.5) * 0.6); } }
+    const w = new THREE.Mesh(wg, weedM), hold = new THREE.Group(); hold.position.set(Math.sin(a) * SX * 0.97, 0, -SZ + -Math.cos(a) * SZ * 0.97); hold.rotation.y = -a; hold.add(w); lid.add(hold); weeds.push(hold); }
+  // two siphon tubes out the back, as on a real clam
+  const siphM = new THREE.MeshStandardMaterial({ color: 0xe0a184, roughness: 0.5 }), tipM = new THREE.MeshStandardMaterial({ color: 0xb4546a, roughness: 0.5 }), siphons = [];
+  for (const s of [-1, 1]) { const sg = new THREE.Group(); sg.position.set(s * 1.7, 0.5, SZ * 0.96); sg.rotation.x = 0.75; body.add(sg);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 2.0, 6, 12), siphM); tube.position.y = 3; sg.add(tube);
+    const tip = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.45, 6, 14), tipM); tip.rotation.x = Math.PI / 2; tip.position.y = 6; sg.add(tip); siphons.push(sg); }
+  // eyes on bendy stalks, with heavy lids that make it look cross, and a blink
+  const white = new THREE.MeshStandardMaterial({ color: 0xfffbf2, roughness: 0.15 }), iris = new THREE.MeshStandardMaterial({ color: 0xe8a316, roughness: 0.3, side: THREE.DoubleSide }), black = new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 0.1, side: THREE.DoubleSide }), lidM = new THREE.MeshStandardMaterial({ color: 0xd98a70, roughness: 0.5, side: THREE.DoubleSide });
+  const eyes = [], eyelids = [];
   for (const s of [-1, 1]) {
-    const e = new THREE.Group(); e.position.set(s * 7, SY * 0.8, -SZ * 1.35); lid.add(e);
-    const st = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.6, 9, 10), flesh); st.position.y = 4.5; e.add(st);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(3.4, 20, 14), white); ball.position.y = 10; e.add(ball);
-    const pup = new THREE.Mesh(new THREE.SphereGeometry(1.6, 14, 10), black); pup.position.set(0, 10.4, -2.6); e.add(pup);
+    const e = new THREE.Group(); e.position.set(s * 7.5, SY * 0.75, -SZ * 1.3); lid.add(e);
+    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(s * 0.8, 4, -0.6), new THREE.Vector3(s * 1.8, 8, 0.2), new THREE.Vector3(s * 2.2, 10.5, 0)]);
+    e.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 1.25, 8), flesh));
+    const head = new THREE.Group(); head.position.set(s * 2.2, 12.6, 0); e.add(head);
+    head.add(new THREE.Mesh(new THREE.SphereGeometry(3.6, 24, 16), white));
+    const ir = new THREE.Mesh(new THREE.CircleGeometry(1.9, 20), iris); ir.position.z = -3.55; ir.rotation.y = Math.PI; head.add(ir);
+    const pu = new THREE.Mesh(new THREE.CircleGeometry(1.0, 16), black); pu.position.z = -3.6; pu.rotation.y = Math.PI; head.add(pu);
+    const el = new THREE.Mesh(new THREE.SphereGeometry(3.85, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), lidM); el.rotation.set(-0.3, 0, s * -0.38); head.add(el); eyelids.push(el);
     eyes.push(e);
   }
-  // two big clam-foot legs
+  // two big clam-foot legs with stubby toes
   const legs = [];
   for (const s of [-1, 1]) {
     const L = new THREE.Group(); L.position.set(s * 9, LEG, 2); g.add(L);
-    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 3.4, LEG, 14), flesh); thigh.position.y = -LEG / 2; L.add(thigh);
-    const foot = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), flesh); foot.scale.set(5.5, 2.6, 8); foot.position.set(0, -LEG, -2.5); L.add(foot);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 3.3, LEG, 16), flesh); thigh.position.y = -LEG / 2; L.add(thigh);
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 10), flesh); foot.scale.set(5.6, 2.6, 8.2); foot.position.set(0, -LEG, -2.5); L.add(foot);
+    for (const t of [-1, 0, 1]) { const toe = new THREE.Mesh(new THREE.SphereGeometry(1.6, 10, 8), flesh); toe.scale.set(1, 0.8, 1.2); toe.position.set(t * 2.8, -LEG - 0.6, -9.6); L.add(toe); }
     legs.push(L);
   }
   g.traverse(o => { if (o.isMesh) o.castShadow = false; });
-  return { g, body, lid, legs, eyes, LEG };
+  let blinkT = 2;
+  function tick(t, dt) { // weed sways, siphons twitch, the eyes blink now and then
+    weeds.forEach((w, i) => { w.rotation.x = Math.sin(t * 1.6 + i) * 0.18; w.rotation.z = Math.sin(t * 1.1 + i * 2) * 0.12; });
+    siphons.forEach((sg, i) => { sg.rotation.x = 0.75 + Math.sin(t * 2.2 + i * 1.7) * 0.08; });
+    blinkT -= dt; const b = blinkT < 0 ? Math.min(1, -blinkT / 0.08) * (blinkT < -0.16 ? 0 : 1) : 0;
+    if (blinkT < -0.18) blinkT = 2 + Math.random() * 3.5;
+    eyelids.forEach(el => { el.rotation.x = -0.3 - b * 1.3; });
+  }
+  return { g, body, lid, legs, eyes, LEG, tick };
 }
 
 export function createKaiju({ scene, terrain, geo, fx, sound = () => {}, base = 'data/b/' }) {
@@ -216,6 +263,7 @@ export function createKaiju({ scene, terrain, geo, fx, sound = () => {}, base = 
         Q.body.rotation.z = Math.sin(st.walk * 2) * 0.03;
       }
       for (const e of Q.eyes) e.rotation.z = Math.sin(performance.now() / 300 + e.position.x) * 0.12;
+      Q.tick(performance.now() / 1000, dt);
       Q.g.position.set(P.x, st.y + (st.hop || 0), P.z); P.y = st.y;
       Q.g.rotation.y = -st.hdg;
       // falling buildings

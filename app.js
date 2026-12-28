@@ -1,32 +1,32 @@
 // RI Flight — main app: wires the bricks together.
 import * as THREE from 'three';
-import { makeGeo } from './bricks/geo.js?v=12281625';
-import { createTerrain } from './bricks/terrain.js?v=12281625';
-import { createWorld, LANDMARKS } from './bricks/world.js?v=12281625';
-import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12281625';
-import { WingFlight, HoverFlight } from './bricks/flight.js?v=12281625';
-import { createControls } from './bricks/controls.js?v=12281625';
-import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12281625';
-import { createMusic } from './bricks/music.js?v=12281625';
-import { createMultiplayer } from './bricks/multiplayer.js?v=12281625';
-import { createBuildings } from './bricks/buildings.js?v=12281625';
-import { createTrees } from './bricks/trees.js?v=12281625';
-import { createJam } from './bricks/jam.js?v=12281625';
-import { createCritter } from './bricks/critter.js?v=12281625';
-import { createKaiju } from './bricks/kaiju.js?v=12281625';
-import { notePlay } from './bricks/plays.js?v=12281625';
-import { createGeocoder } from './bricks/geocode.js?v=12281625';
-import { createRoadLabels } from './bricks/roadlabels.js?v=12281625';
-import { createFX } from './bricks/fx.js?v=12281625';
-import { createOldMap, YEARS } from './bricks/oldmap.js?v=12281625';
-import { createEraPins } from './bricks/eras.js?v=12281625';
-import { createNight } from './bricks/night.js?v=12281625';
-import { createWaterFire, WATERFIRE_AT } from './bricks/waterfire.js?v=12281625';
-import { createRockyPoint, ROCKY_AT } from './bricks/rockypoint.js?v=12281625';
-import { createBlizzard } from './bricks/blizzard.js?v=12281625';
-import { createGoogle3D } from './bricks/google3d.js?v=12281625';
-import { openNetRoom, newCode } from './bricks/netroom.js?v=12281625';
-import { GOOGLE_3D_KEY } from './config.js?v=12281625';
+import { makeGeo } from './bricks/geo.js?v=12281715';
+import { createTerrain } from './bricks/terrain.js?v=12281715';
+import { createWorld, LANDMARKS } from './bricks/world.js?v=12281715';
+import { VEHICLES, buildModel } from './bricks/aircraft.js?v=12281715';
+import { WingFlight, HoverFlight } from './bricks/flight.js?v=12281715';
+import { createControls } from './bricks/controls.js?v=12281715';
+import { unlockAudio, createEngine, setEngineVolume, honk as hornSound, plop, kaijuSfx } from './bricks/audio.js?v=12281715';
+import { createMusic } from './bricks/music.js?v=12281715';
+import { createMultiplayer } from './bricks/multiplayer.js?v=12281715';
+import { createBuildings } from './bricks/buildings.js?v=12281715';
+import { createTrees } from './bricks/trees.js?v=12281715';
+import { createJam } from './bricks/jam.js?v=12281715';
+import { createCritter } from './bricks/critter.js?v=12281715';
+import { createKaiju } from './bricks/kaiju.js?v=12281715';
+import { notePlay } from './bricks/plays.js?v=12281715';
+import { createGeocoder } from './bricks/geocode.js?v=12281715';
+import { createRoadLabels } from './bricks/roadlabels.js?v=12281715';
+import { createFX } from './bricks/fx.js?v=12281715';
+import { createOldMap, YEARS } from './bricks/oldmap.js?v=12281715';
+import { createEraPins } from './bricks/eras.js?v=12281715';
+import { createNight } from './bricks/night.js?v=12281715';
+import { createWaterFire, WATERFIRE_AT } from './bricks/waterfire.js?v=12281715';
+import { createRockyPoint, ROCKY_AT } from './bricks/rockypoint.js?v=12281715';
+import { createBlizzard } from './bricks/blizzard.js?v=12281715';
+import { createGoogle3D } from './bricks/google3d.js?v=12281715';
+import { openNetRoom, newCode } from './bricks/netroom.js?v=12281715';
+import { GOOGLE_3D_KEY } from './config.js?v=12281715';
 
 const $ = id => document.getElementById(id);
 window.__started = true;
@@ -85,6 +85,12 @@ say('Building the map…');
 mapRoot.add(await terrain.build());
 world.populate();
 const blds = createBuildings({ scene: mapRoot, terrain });
+const today = createOldMap({ scene: mapRoot, geo, terrain, sea: null, tune: true, cover: [-71.95, 41.1, -70.8, 42.05], // sharp ground near you: today's USGS / USDA aerial photos (public domain)
+  levels: [[14, 2, 0.8, 12, 9500], [15, 2, 1.2, 10, 3000], [16, 2, 1.6, 8, 900]] }); // lifted enough to clear hills between height samples
+let todayOn = false, snowNow = false, todayDead = false; // todayDead: photos never loaded this visit, so stop asking
+function todayTick(dt, pos, agl) { const want = !era && !g3dOn && !snowNow && !jamOn && !todayDead;
+  if (want !== todayOn) { todayOn = want; today.set(want ? 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}' : null, false, () => { todayDead = true; }); }
+  if (todayOn) today.update(dt, pos, agl); }
 const old = createOldMap({ scene: mapRoot, geo, terrain, sea }), pins = createEraPins({ scene, geo, terrain }); // old photos + lost places
 let era = null; // the YEARS row in use while flying, null = today
 const night = createNight({ scene, fog: scene.fog }), wf = createWaterFire({ scene, geo, terrain }), rocky = createRockyPoint({ scene: mapRoot, geo, terrain }), bliz = createBlizzard({ scene, geo, terrain }); // night mode + WaterFire
@@ -94,8 +100,8 @@ const crit = createCritter({ scene, terrain, blds, sound: plop });
 const kaiju = createKaiju({ scene, terrain, geo, fx, sound: kaijuSfx }); window.__kaiju = kaiju; window.__crit = crit; window.__scene = scene; window.__pins = pins;
 // main-road name tags (fade in when low) and town-line cards
 let labels = null, roadData = null, towns = null, townT = 0, townNow;
-getJSON('data/roadlabels.json?v=12281625').then(d => { roadData = d; labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; applyNames(); }).catch(() => {});
-getJSON('data/towns.json?v=12281625').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
+getJSON('data/roadlabels.json?v=12281715').then(d => { roadData = d; labels = createRoadLabels({ scene, data: d, terrain, camera: cam, landmarks: LANDMARKS.map(([n, la, lo]) => { const c = geo.toWorld(la, lo); return [n.split(' · ')[0], c.x, c.z]; }) }); window.__labels = labels; applyNames(); }).catch(() => {});
+getJSON('data/towns.json?v=12281715').then(d => { towns = d.towns.map(t => ({ n: t.n, s: t.s, r: t.r.map(p => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, b: [x0, x1, z0, z1] }; }) })); }).catch(() => {});
 function inPoly(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 function townAt(x, z) { if (!towns) return null; for (const t of towns) for (const r of t.r) { const [x0, x1, z0, z1] = r.b; if (x >= x0 && x <= x1 && z >= z0 && z <= z1 && inPoly(r.p, x, z)) return t; } return null; }
 const STATE = { RI: 'Rhode Island', MA: 'Massachusetts', CT: 'Connecticut' };
@@ -353,6 +359,7 @@ let jamOn = false, kaijuOn = false, hintT = 0;
 function showHints() { for (const id of ['hl', 'hr']) { $(id).style.transition = 'none'; $(id).style.opacity = 1; } clearTimeout(hintT); hintT = setTimeout(() => { for (const id of ['hl', 'hr']) { $(id).style.transition = 'opacity 1s'; $(id).style.opacity = 0; } }, 5000); }
 const lightsRig = () => ({ dome: scene.userData.dome, hemi, sun });
 function setSnow(on) { // Blizzard of '78: snow on ground and roofs, whiteout, stuck cars
+  snowNow = !!on;
   bliz.set(on, { dome: scene.userData.dome, fog: scene.fog, dark: night.on }); old.setSnow(on); blds.setSnow(on);
   const r = world.roads; if (r && !night.on) { if (on) { r.material.userData.snowDay = r.material.color.getHex(); r.material.color.set(0xc8ccd3); } else if (r.material.userData.snowDay !== undefined) { r.material.color.setHex(r.material.userData.snowDay); delete r.material.userData.snowDay; } }
 }
@@ -480,18 +487,18 @@ function frame() {
     if (camInit) { cam.position.copy(tv); camInit = false; } else cam.position.lerp(tv, 1 - Math.exp(-dt * 4));
     lk.copy(car.position); lk.y += 1.2; cam.lookAt(lk);
     if (g3dOn) g3d.update(dt, car.position); else { blds.update(dt, car.position, 5); trees.update(car.position, 1e4); }
-    townTick(dt, car.position); if (labels) labels.update(dt, car.position, 1e5, false);
+    townTick(dt, car.position); todayTick(dt, car.position, 30); if (labels) labels.update(dt, car.position, 1e5, false);
   } else if (running && kaijuOn) {
     kaiju.step(dt, ctl.read(dt)); kaiju.camera(cam, dt, camInit); camInit = false;
     trees.update(cam.position, 200);
     if ((hudT += dt) > 0.1) { hudT = 0; miniMap(kaiju.pos, kaiju.hdg * 180 / Math.PI); $('kCount').textContent = kaiju.count; const m = kaiju.cash / 1e6; $('kCash').textContent = '$' + (m >= 1000 ? (m / 1000).toFixed(1) + 'B' : m.toFixed(m < 10 ? 1 : 0) + 'M'); }
-    townTick(dt, kaiju.pos); if (labels) labels.update(dt, kaiju.pos, 400);
+    townTick(dt, kaiju.pos); todayTick(dt, kaiju.pos, 200); if (labels) labels.update(dt, kaiju.pos, 400);
   } else if (running && crit.active) {
     crit.step(dt, ctl.read(dt)); crit.camera(cam, dt, camInit); camInit = false; demoteTick(dt);
     const agl = Math.max(2, cam.position.y - terrain.height(cam.position.x, cam.position.z));
     if (g3dOn) g3d.update(dt, cam.position); else { blds.update(dt, cam.position, agl); trees.update(cam.position, era ? 1e9 : agl); }
     if ((hudT += dt) > 0.1) { hudT = 0; miniMap(crit.pos, crit.hdg * 180 / Math.PI); }
-    townTick(dt, crit.pos); if (labels) labels.update(dt, crit.pos, agl, true, era ? { yr: era[2], sight: null } : null); if (era) { old.update(dt, cam.position, agl); pins.update(crit.pos); }
+    townTick(dt, crit.pos); todayTick(dt, cam.position, agl); if (labels) labels.update(dt, crit.pos, agl, true, era ? { yr: era[2], sight: null } : null); if (era) { old.update(dt, cam.position, agl); pins.update(crit.pos); }
   } else if (running && phys) {
     const c = ctl.read(dt); acc += dt;
     if (g3dOn && g3d.groundAt && (gT += dt) > 0.2) { gT = 0; const P = phys.pos, y = g3d.groundAt(P.x, P.z); if (y !== null) { const d = y - terrain.height(P.x, P.z); if (Math.abs(d) < 80) gOff += (d - gOff) * 0.6; } }
@@ -508,7 +515,7 @@ function frame() {
     updateCamera(dt);
     const agl = phys.pos.y - terrain.height(phys.pos.x, phys.pos.z);
     if (g3dOn) g3d.update(dt, cam.position); else { blds.update(dt, cam.position, agl); trees.update(cam.position, era ? 1e9 : agl); }
-    if (!phys.crashed) townTick(dt, phys.pos); if (labels) { const hv = 2 * BOOM_H * Math.tan(cam.fov * Math.PI / 360); labels.update(dt, phys.pos, agl, !phys.crashed, era ? { yr: era[2], sight: view === 2 ? { h: hv, w: hv * cam.aspect, d: BOOM_H, hdg: phys.hdg } : null, avoid: pins.boxes() } : null); } // old years: only roads open that year
+    if (!phys.crashed) townTick(dt, phys.pos); todayTick(dt, phys.pos, view === 2 ? 1e9 : agl); if (labels) { const hv = 2 * BOOM_H * Math.tan(cam.fov * Math.PI / 360); labels.update(dt, phys.pos, agl, !phys.crashed, era ? { yr: era[2], sight: view === 2 ? { h: hv, w: hv * cam.aspect, d: BOOM_H, hdg: phys.hdg } : null, avoid: pins.boxes() } : null); } // old years: only roads open that year
     if (era) { old.update(dt, phys.pos, view === 2 ? BOOM_H : agl); if (view === 2) { const hv = 2 * BOOM_H * Math.tan(cam.fov * Math.PI / 360); pins.setSight({ h: hv, w: hv * cam.aspect, d: BOOM_H, k: 0.6, hdg: phys.hdg }); } pins.update(phys.pos); }
     const fov = view === 2 ? boomFov() : baseFov() + (phys.boost ? 12 : 0); if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
     mp.send({ n: store.name || 'Pilot', v: pick.v, p: [phys.pos.x, phys.pos.y, phys.pos.z], q: [phys.quat.x, phys.quat.y, phys.quat.z, phys.quat.w], g: phys.gearDown !== false });

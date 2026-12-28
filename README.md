@@ -10,6 +10,7 @@ Tick **Google 3D** in the menu and paste your own Google Maps Platform key (Map 
 ## Credits
 - Roads, buildings, water, runways: © OpenStreetMap contributors, via Overture Maps Foundation (ODbL)
 - Satellite ground: contains modified Copernicus Sentinel-2 data 2025
+- Close-up ground near you: USGS The National Map / USDA NAIP aerial photos (public domain)
 - Elevation: USGS / NOAA via Mapzen Terrarium tiles
 - Google 3D mode: Google Photorealistic 3D Tiles, shown with Google's attribution
 - Old aerial photos (Boomer Vision): RIGIS, University of Rhode Island Environmental Data Center, Rhode Island Digital Atlas

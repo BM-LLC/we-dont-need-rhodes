@@ -20,14 +20,14 @@ const t2lat = (y, z) => { const n = Math.PI * (1 - 2 * y / 2 ** z); return 180 /
 const lon2t = (lon, z) => (lon + 180) / 360 * 2 ** z;
 const lat2t = (lat, z) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z; };
 
-export function createOldMap({ scene, geo, terrain, sea }) {
+export function createOldMap({ scene, geo, terrain, sea, cover = COVER, levels = null, tune = false }) {
   const group = new THREE.Group(); group.visible = false; scene.add(group);
   const loader = new THREE.TextureLoader(); loader.setCrossOrigin('anonymous');
   const live = new Map(); let flat = false, boomGray = false, svc = null, gray = 0, tAcc = 9, fails = 0, oks = 0, onFail = null;
   const grayU = { value: 0 }, snowU = { value: 0 }, patched = new WeakSet();
   const seaCol = sea && sea.material.color.clone();
   // levels: [zoom, tiles each side of you, lift above ground (m), mesh segments, only below this height (m)]
-  const LV = [[12, 3, 0.6, 16, 1e9], [13, 2, 0.9, 12, 25000], [14, 2, 1.2, 12, 9500], [16, 2, 1.8, 8, 700]];
+  const LV = levels || [[12, 3, 0.6, 16, 1e9], [13, 2, 0.9, 12, 25000], [14, 2, 1.2, 12, 9500], [16, 2, 1.8, 8, 700]];
   function patchTerrain() { // grey the normal ground for black-and-white years
     const m = terrain.mesh; if (!m) return;
     m.traverse(o => { const mat = o.material; if (!mat || patched.has(mat)) return; patched.add(mat);
@@ -43,11 +43,11 @@ export function createOldMap({ scene, geo, terrain, sea }) {
       P.setXYZ(i, wx, Math.max(terrain.height(wx, wz), 0) + lift, wz);
     }
     g.computeBoundingSphere();
-    const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: true, depthTest: !flat, fog: true });
-    mat.onBeforeCompile = sh => { sh.uniforms.uGray = grayU; sh.fragmentShader = 'uniform float uGray;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.299,.587,.114))), uGray);'); };
+    const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: true, depthTest: !flat, fog: true, polygonOffset: tune, polygonOffsetFactor: tune ? -1 : 0, polygonOffsetUnits: tune ? -(z - 13) * 2 : 0 });
+    mat.onBeforeCompile = sh => { sh.uniforms.uGray = grayU; sh.fragmentShader = 'uniform float uGray;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.299,.587,.114))), uGray);' + (tune ? '\n { float l = dot(diffuseColor.rgb, vec3(.299,.587,.114)); diffuseColor.rgb = clamp(mix(vec3(l), diffuseColor.rgb, 1.25) * 1.18 - 0.1, 0.0, 1.0); }' : '')); };
     const m = new THREE.Mesh(g, mat); m.visible = false; m.renderOrder = z;
     const key = svc;
-    let tries = 0; const url = BASE + svc + '/MapServer/tile/' + z + '/' + y + '/' + x;
+    let tries = 0; const url = svc.startsWith('http') ? svc.replace('{z}', z).replace('{y}', y).replace('{x}', x) : BASE + svc + '/MapServer/tile/' + z + '/' + y + '/' + x;
     const get = () => loader.load(url, t => {
       if (key !== svc || !m.parent) { t.dispose(); return; }
       t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; mat.map = t; mat.needsUpdate = true; m.visible = true; oks++;
@@ -77,7 +77,7 @@ export function createOldMap({ scene, geo, terrain, sea }) {
         const cx = Math.floor(lon2t(lon, z)), cy = Math.floor(lat2t(lat, z));
         for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
           const x = cx + dx, y = cy + dy;
-          if (t2lon(x + 1, z) < COVER[0] || t2lon(x, z) > COVER[2] || t2lat(y, z) < COVER[1] || t2lat(y + 1, z) > COVER[3]) continue;
+          if (t2lon(x + 1, z) < cover[0] || t2lon(x, z) > cover[2] || t2lat(y, z) < cover[1] || t2lat(y + 1, z) > cover[3]) continue;
           const k = z + '/' + x + '/' + y; want.add(k);
           if (!live.has(k)) { const m = tileMesh(z, x, y, lift, seg); live.set(k, m); group.add(m); }
         }

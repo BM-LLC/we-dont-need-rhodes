@@ -1,6 +1,6 @@
 // Brick: trees — instanced trees around you, placed where the satellite image shows woods.
 import * as THREE from 'three';
-import { loadPixels } from './img.js?v=12281625';
+import { loadPixels } from './img.js?v=12281715';
 export async function createTrees({ scene, terrain, geo, url, max = 14000 }) {
   let mask;
   try {
@@ -12,7 +12,7 @@ export async function createTrees({ scene, terrain, geo, url, max = 14000 }) {
   const paint = (geo, r, g, b) => { const n = geo.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.set([r, g, b], i * 3); geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); return geo; };
   const merge = (a, b) => { // tiny merge for two non-indexed-or-indexed geometries
     const A = a.toNonIndexed(), Bn = b.toNonIndexed(), g = new THREE.BufferGeometry();
-    for (const k of ['position', 'color']) { const x = A.attributes[k].array, y = Bn.attributes[k].array, z = new Float32Array(x.length + y.length); z.set(x); z.set(y, x.length); g.setAttribute(k, new THREE.BufferAttribute(z, 3)); }
+    for (const k of ['position', 'normal', 'color']) { const x = A.attributes[k].array, y = Bn.attributes[k].array, z = new Float32Array(x.length + y.length); z.set(x); z.set(y, x.length); g.setAttribute(k, new THREE.BufferAttribute(z, 3)); }
     return g;
   };
   const pine = merge(paint(crown, 1, 1, 1), paint(trunk.clone(), 0.45, 0.32, 0.22));
