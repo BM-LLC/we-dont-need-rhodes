@@ -43,8 +43,8 @@ export function createOldMap({ scene, geo, terrain, sea, cover = COVER, levels =
       P.setXYZ(i, wx, Math.max(terrain.height(wx, wz), 0) + lift, wz);
     }
     g.computeBoundingSphere();
-    const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: true, depthTest: !flat, fog: true, polygonOffset: tune, polygonOffsetFactor: tune ? -1 : 0, polygonOffsetUnits: tune ? -(z - 13) * 2 : 0 });
-    mat.onBeforeCompile = sh => { sh.uniforms.uGray = grayU; sh.fragmentShader = 'uniform float uGray;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.299,.587,.114))), uGray);' + (tune ? '\n { float l = dot(diffuseColor.rgb, vec3(.299,.587,.114)); diffuseColor.rgb = clamp(mix(vec3(l), diffuseColor.rgb, 1.25) * 1.18 - 0.1, 0.0, 1.0); }' : '')); };
+    const mat = new THREE.MeshBasicMaterial({ transparent: !tune, depthWrite: !tune, depthTest: !flat, fog: true }); /* today's photos: drawn after the ground but write no depth, so roads, runways, trees and buildings still show on top */
+    mat.onBeforeCompile = sh => { sh.uniforms.uGray = grayU; sh.fragmentShader = 'uniform float uGray;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.299,.587,.114))), uGray);' + (tune ? '\n { float l = dot(diffuseColor.rgb, vec3(.299,.587,.114)); diffuseColor.rgb = clamp(mix(vec3(l), diffuseColor.rgb, 1.1) * 1.08 - 0.04, 0.0, 1.0); }' : '')); };
     const m = new THREE.Mesh(g, mat); m.visible = false; m.renderOrder = z;
     const key = svc;
     let tries = 0; const url = svc.startsWith('http') ? svc.replace('{z}', z).replace('{y}', y).replace('{x}', x) : BASE + svc + '/MapServer/tile/' + z + '/' + y + '/' + x;

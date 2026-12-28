@@ -105,7 +105,7 @@ export function createWorld({ geo, terrain, scene, data, buildings }) {
     for (const r of runways) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(r.wid, r.len), new THREE.MeshBasicMaterial({ map: runwayTexture(r), polygonOffset: true, polygonOffsetFactor: -4 }));
       m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; m.rotation.y = -r.hdg * Math.PI / 180;
-      m.position.set(r.cx, r.elev + 0.15, r.cz); scene.add(m);
+      m.position.set(r.cx, r.elev + 0.15, r.cz); m.renderOrder = 20; scene.add(m);
     }
     buildRoads();
     for (const [n, la, lo, kind] of LANDMARKS) {
@@ -175,7 +175,7 @@ export function createWorld({ geo, terrain, scene, data, buildings }) {
       }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-    const m = new THREE.Mesh(g, M.road); m.material.side = THREE.DoubleSide; scene.add(m); roadMesh = m;
+    const m = new THREE.Mesh(g, M.road); m.material.side = THREE.DoubleSide; m.renderOrder = 20; scene.add(m); roadMesh = m; // after the ground photos
     for (const [x, z, ang, h] of towers) {
       const t = new THREE.Group();
       for (const s of [-1, 1]) t.add(box(3.5, h, 3.5, M.steel, s * 12, 0, 0));
