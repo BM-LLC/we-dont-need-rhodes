@@ -37,10 +37,10 @@ export const LANDMARKS = [
   ['Beavertail Light', 41.44951, -71.39951, 'light'],
   ['Castle Hill Light', 41.46216, -71.36288, 'light'],
   ['Watch Hill Light', 41.30408, -71.85850, 'light'],
-  ['Block Island North Light', 41.22857, -71.57718, 'light'],
+  ['Block Island North Light', 41.22750, -71.57611, 'light'],
   ['Block Island Southeast Light', 41.15350, -71.55222, 'light'],
   ['Goat Island Light', 41.49332, -71.32706, 'light'],
-  ['Rose Island Light', 41.49515, -71.34157, 'light'],
+  ['Rose Island Light', 41.49547, -71.34272, 'light'],
 ];
 
 const lam = c => new THREE.MeshLambertMaterial({ color: c });

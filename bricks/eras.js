@@ -3,14 +3,14 @@
 import * as THREE from 'three';
 export const LOST = [
   { n: "Lupo's", at: '377 Westminster St', from: 1975.68, to: 1988.57, ll: [41.82140, -71.41495], h: 150, up: 1.15 }, // up: label lifted clear of The Living Room across the street,
-  { n: "Lupo's", at: 'Peerless Bldg, Westminster & Union', from: 1993.0, to: 2003.93, ll: [41.82296, -71.41286], h: 120 },
-  { n: "Lupo's", at: 'The Strand, 79 Washington St', from: 2003.94, to: 2017.5, ll: [41.82350, -71.41442], h: 120 },
+  { n: "Lupo's", at: 'Peerless Bldg, Westminster & Union', from: 1993.52, to: 2003.93, ll: [41.82296, -71.41286], h: 120 },
+  { n: "Lupo's", at: 'The Strand, 79 Washington St', from: 2003.95, to: 2017.5, ll: [41.82350, -71.41442], h: 120 },
   { n: 'The Living Room', at: '380 Westminster St', from: 1975.0, to: 1982.15, ll: [41.82119, -71.41468], h: 95 },
   { n: 'The Living Room', at: '273 Promenade St', from: 1982.25, to: 1990.75, ll: [41.82905, -71.42100], h: 110 },
   { n: 'The Living Room', at: '23 Rathbone St', from: 1994.1, to: 2008.78, ll: [41.82965, -71.42850], h: 110 },
   // Statewide lost places (Dec 24 2026): positions from two sources each, then lined up on the RIGIS photo of a year they stood
   { n: 'McCoy Stadium', at: 'Pawtucket', from: 1942.5, to: 2025.2, ll: [41.87316, -71.37004], h: 120 },
-  { n: 'Apex', at: 'Pyramid store, Pawtucket', from: 1970.0, to: 2025.2, ll: [41.87511, -71.38274], h: 120 },
+  { n: 'Apex', at: 'Pyramid store, Pawtucket', from: 1969.5, to: 2025.2, ll: [41.87511, -71.38274], h: 120 },
   { n: 'Warwick Musical Theatre', at: 'The Tent, Route 2', from: 1955.5, to: 2002.4, ll: [41.68200, -71.49819], h: 120 },
   { n: 'Crescent Park', at: 'Riverside', from: 1886.0, to: 1979.0, ll: [41.75666, -71.35945], h: 120 },
   { n: 'Narragansett Brewery', at: 'Cranston', from: 1890.0, to: 1998.8, ll: [41.80264, -71.44229], h: 120 },
@@ -22,11 +22,11 @@ export const LOST = [
   { n: 'Old 195', at: 'Over the Providence River', from: 1964.0, to: 2011.0, ll: [41.82035, -71.40570], h: 120 },
   { n: 'RI Auditorium', at: 'North Main St', from: 1926.1, to: 1989.0, ll: [41.85048, -71.40143], h: 120 },
   { n: 'Leroy Theatre', at: 'Pawtucket', from: 1923.4, to: 1997.7, ll: [41.87992, -71.38700], h: 120 },
-  { n: 'Ann & Hope', at: 'Cumberland mill', from: 1953.0, to: 2020.0, ll: [41.91245, -71.39812], h: 120 },
+  { n: 'Ann & Hope', at: 'Cumberland mill', from: 1953.0, to: 2020.65, ll: [41.91245, -71.39812], h: 120 },
   { n: 'Midland Mall', at: 'Warwick', from: 1967.75, to: 1984.99, ll: [41.71970, -71.48120], h: 120 },
-  { n: 'Rhode Island Mall', at: 'Warwick', from: 1985.0, to: 2015.0, ll: [41.71970, -71.48120], h: 120 },
+  { n: 'Rhode Island Mall', at: 'Warwick', from: 1985.0, to: 2015.85, ll: [41.71970, -71.48120], h: 120 },
   { n: 'Enchanted Forest', at: 'Hope Valley', from: 1972.46, to: 2005.0, ll: [41.49895, -71.72465], h: 120 },
-  { n: 'Old Sakonnet Bridge', at: 'Portsmouth–Tiverton', from: 1956.0, to: 2012.0, ll: [41.63850, -71.21362], h: 120 },
+  { n: 'Old Sakonnet Bridge', at: 'Portsmouth–Tiverton', from: 1956.0, to: 2012.73, ll: [41.63850, -71.21362], h: 120 },
   { n: 'Big Blue Bug', at: 'New England Pest Control, I-95', from: 1980.85, to: 9999, ll: [41.80700, -71.40588], h: 90 }, // put up late 1980 (Wikipedia; 44th birthday news 2024)
 ];
 export function labelTex(name, sub) {
