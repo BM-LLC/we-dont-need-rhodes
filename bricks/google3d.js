@@ -64,7 +64,11 @@ export async function createGoogle3D({ scene, renderer, camera, geo, key, hd = t
   });
   tiles.addEventListener('load-root-tileset', () => { ready = true; onReady && onReady(); });
 
-  let at = 0, last = '';
+  function retryFailed() { // the library's own resetFailedTiles trips on tiles not yet set up, so do it by hand
+    try { const bad = []; tiles.traverse(t => { const st = t && t.internal; if (st && st.loadingState === -1) bad.push(t); }, null, false);
+      for (const t of bad) { tiles.lruCache.remove(t); t.internal.loadingState = 0; } tiles.stats.failed = 0; } catch (e) {} // out of the cache, so the next update asks Google again
+  }
+  let at = 0, last = '', rt = 0, rWait = 3; // rt/rWait: retry tiles that failed to load (a dropped tile otherwise stays a blurry, off-colour patch)
   const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3(); ray.firstHitOnly = true; ray.far = 8000;
   return {
     tiles, setHD,
@@ -78,6 +82,7 @@ export async function createGoogle3D({ scene, renderer, camera, geo, key, hd = t
       camera.updateMatrixWorld();
       tiles.setResolutionFromRenderer(camera, renderer);
       tiles.update();
+      if (ready && (rt += dt) > rWait) { rt = 0; if (tiles.stats.failed > 0) { retryFailed(); rWait = Math.min(30, rWait * 1.5); } else rWait = 3; }
       if ((at += dt) > 1 && onAttrib) {
         at = 0;
         const txt = tiles.getAttributions().filter(a => a.type === 'string').map(a => a.value).join(' ');
