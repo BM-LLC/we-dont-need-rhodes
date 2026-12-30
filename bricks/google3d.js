@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const GEOID = -29;        // sea level sits ~29 m below the WGS84 ellipsoid around Rhode Island
 const RECENTER = 1500;    // re-anchor the tiles every 1.5 km so float precision stays good
 
-export async function createGoogle3D({ scene, renderer, camera, geo, key, hd = true, onAttrib, onError, onReady }) {
+export async function createGoogle3D({ scene, renderer, camera, geo, key, hd = true, onAttrib, onError, onReady, water }) {
   const [{ TilesRenderer }, { GLTFExtensionsPlugin, UnloadTilesPlugin }, { GoogleCloudAuthPlugin }, { DRACOLoader }] = await Promise.all([
     import('3d-tiles-renderer/three'),
     import('3d-tiles-renderer/three/plugins'),
@@ -63,6 +63,26 @@ export async function createGoogle3D({ scene, renderer, camera, geo, key, hd = t
     if (!ready && !failed && (url.includes('root.json') || !anchor)) { failed = true; explain().then(t => onError && onError(t)); }
   });
   tiles.addEventListener('load-root-tileset', () => { ready = true; onReady && onReady(); });
+  // Colour fix: some of Google's photos have dull, blue-cast patches over land (a shadowed source photo).
+  // Warm those back to the green around them. Only spots that are blue over green leaves, in a photo that is blue all around, are touched:
+  // the bay (water map), bright pools and roofs, grey roads and ordinary shade stay as they are.
+  const tint = { uOn: { value: 1 }, uWater: { value: water ? water.tex : null }, uWmap: { value: water ? water.map : new THREE.Vector4() } };
+  const FIX_V = 'varying vec2 vGW;\n', FIX_F = `
+    { vec3 s = pow(max(diffuseColor.rgb, 0.0), vec3(1.0 / 2.2));
+      float l = dot(s, vec3(.299, .587, .114)), ex = s.b - max(s.r, s.g);
+      float wet = ${water ? 'texture2D(uWater, vGW * uWmap.xz + uWmap.yw).r' : '0.0'};
+      vec3 av = pow(max(texture2D(map, vMapUv, 4.0).rgb, 0.0), vec3(1.0 / 2.2)); // the photo's colour around this spot
+      float e = smoothstep(.05, .10, ex) * smoothstep(.05, .075, s.g - s.r) * smoothstep(.06, .09, av.b - max(av.r, av.g)) * smoothstep(.035, .065, av.g - av.r) * (1.0 - smoothstep(.5, .65, l)) * (1.0 - smoothstep(.25, .6, wet)) * uOn;
+      s = mix(s, clamp(l * vec3(.9, 1.08, .74), 0.0, 1.0), e);
+      diffuseColor.rgb = pow(s, vec3(2.2)); }`;
+  function patch(mat) {
+    if (!mat || mat.userData.gfix) return; mat.userData.gfix = true;
+    mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, tint);
+      sh.vertexShader = FIX_V + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGW = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      sh.fragmentShader = 'uniform float uOn; uniform sampler2D uWater; uniform vec4 uWmap; ' + FIX_V + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>' + FIX_F); };
+    mat.customProgramCacheKey = () => 'gfix'; mat.needsUpdate = true;
+  }
+  tiles.addEventListener('load-model', e => { if (e.scene) e.scene.traverse(o => { if (o.isMesh) patch(o.material); }); });
 
   function retryFailed() { // the library's own resetFailedTiles trips on tiles not yet set up, so do it by hand
     try { const bad = []; tiles.traverse(t => { const st = t && t.internal; if (st && st.loadingState === -1) bad.push(t); }, null, false);
@@ -71,7 +91,7 @@ export async function createGoogle3D({ scene, renderer, camera, geo, key, hd = t
   let at = 0, last = '', rt = 0, rWait = 3; // rt/rWait: retry tiles that failed to load (a dropped tile otherwise stays a blurry, off-colour patch)
   const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), from = new THREE.Vector3(); ray.firstHitOnly = true; ray.far = 8000;
   return {
-    tiles, setHD,
+    tiles, setHD, set colorFix(v) { tint.uOn.value = v ? 1 : 0; },
     // height of Google's visible surface at (x, z), or null if nothing is loaded there yet
     groundAt(x, z) { if (failed || !holder.visible || !anchor) return null; from.set(x, 4000, z); ray.set(from, down); const h = ray.intersectObject(tiles.group, true); return h.length ? h[0].point.y : null; },
     get failed() { return failed; },
