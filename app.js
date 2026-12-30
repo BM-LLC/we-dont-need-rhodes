@@ -67,11 +67,12 @@ const fx = createFX({ scene });
 const isPort = () => innerHeight > innerWidth * 1.05;
 const baseFov = () => isPort() ? 78 : 62;
 let view = 0; const BOOM_H = 9144, boomFov = () => { const a = innerWidth / innerHeight; return a < 1 ? 2 * Math.atan(Math.tan(21 * Math.PI / 180) / a) * 180 / Math.PI : 42; }; // Boomer Vision looks down from about 30,000 ft
-function camFrame() { const w = innerWidth, h = innerHeight; cam.aspect = w / h;
+const viewW = () => $('c').clientWidth || innerWidth, viewH = () => $('c').clientHeight || innerHeight; // the canvas can be taller than innerHeight on iPhone (lvh)
+function camFrame() { const w = viewW(), h = viewH(); cam.aspect = w / h;
   if (isPort() && view !== 2) cam.setViewOffset(w, h, 0, h * 0.12, w, h); else cam.clearViewOffset();
   cam.fov = view === 2 ? boomFov() : baseFov(); cam.near = view === 2 ? 300 : 0.1; cam.updateProjectionMatrix(); } // far-off sight needs a far near plane to keep the photo above the ground
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camFrame(); }
-addEventListener('resize', resize);
+function resize() { renderer.setSize(viewW(), viewH(), false); camFrame(); }
+addEventListener('resize', resize); if (window.visualViewport) visualViewport.addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300));
 
 // ---------- load map
 const getJSON = async u => (await fetch(u)).json();
@@ -120,7 +121,7 @@ let demoteT = 0; // Gullvision: after a crash you're a gull for 45 s, then your 
 function demoteTick(dt) { if (demoteT <= 0) return; demoteT -= dt; $('critTag').textContent = 'GULLVISION · ' + Math.max(0, Math.ceil(demoteT));
   if (demoteT <= 0) { document.body.classList.remove('demoted'); backToAir(); } }
 function goCritter(at, hdg) { // after a crash: poof into a low-flying gull
-  ctl.reset(); ctl.st.mode = 'hover'; document.body.dataset.kind = 'critter'; if (engine) engine.set(0, 0, 0); camInit = true; crit.start(at, hdg); demoteT = 45; document.body.classList.add('demoted');
+  ctl.reset(); $('warn').textContent = ''; ctl.st.mode = 'hover'; document.body.dataset.kind = 'critter'; /* the plane's last warning (STALL) doesn't follow you into the gull */ if (engine) engine.set(0, 0, 0); camInit = true; crit.start(at, hdg); demoteT = 45; document.body.classList.add('demoted');
   { const el = $('town'), tw = townAt(at.x, at.z); townNow = tw ? tw.n : null; el.innerHTML = '<small>You\'ve been demoted</small><b>GULLVISION</b><small>45 seconds</small>'; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
 }
 function backToAir() { // hop back into your aircraft, airborne right where you are
